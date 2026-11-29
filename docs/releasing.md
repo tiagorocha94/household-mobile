@@ -13,7 +13,8 @@ stable, manually started builds from `main` (the `cashflow-apk` artifact, see
 - A build that is not a release is labelled `-dev+<commit>` in all three, for
   example `0.2.0-dev+1a2b3c4`, so a test build is never mistaken for a release.
   A release shows the plain `0.2.0`.
-- The Android **version code** is the CI run number. Every manually built or
+- The Android **version code** is 1000 plus the CI run number (the base keeps it above
+  the builds made before the project moved to this repository; never lower it). Every manually built or
   released APK therefore has a higher version code than the preceding APK, so
   it installs over the installed app and keeps its data. Manual and release
   APKs are built by the same `ci` workflow for this reason; do not move releases

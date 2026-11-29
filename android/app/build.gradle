@@ -15,8 +15,10 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // CI numbers builds so each is newer than the last; Android only installs
         // an update whose versionCode is higher than the installed one. Releases
-        // are built by the same workflow, so they keep counting up.
-        versionCode Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "1")
+        // are built by the same workflow, so they keep counting up. The base keeps
+        // them above the builds made before the project moved to this repository,
+        // whose run numbers were lower than 1000. Never lower it.
+        versionCode 1000 + Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "1")
         versionName packageVersion + versionSuffix
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
