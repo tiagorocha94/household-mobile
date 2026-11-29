@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Cashflow</string>
+    <string name="widget_description">Adicione uma despesa ou receita a partir do ecrã principal. Arraste para cima para a versão empilhada.</string>
+    <string name="widget_expense">Despesa</string>
+    <string name="widget_income">Receita</string>
+    <string name="widget_totals_name">Cashflow · totais</string>
+    <string name="widget_totals_description">Despesas, receitas e saldo do mês, com atalhos para adicionar movimentos.</string>
+    <string name="widget_this_month">Este mês</string>
+    <string name="widget_expenses">Despesas</string>
+    <string name="widget_incomes">Receitas</string>
+    <string name="widget_balance">Saldo</string>
+    <string name="widget_total_placeholder">—</string>
+    <string name="widget_goals_title">Objetivos</string>
+    <string name="widget_goals_empty">Abra os Objetivos na app para os carregar.</string>
+    <string name="widget_goals_list_name">Cashflow · objetivos</string>
+    <string name="widget_goals_list_description">O que está poupado em objetivos e cada objetivo ativo com o progresso. Arraste para cima para ver mais; tem scroll.</string>
+    <string name="widget_goals_list_sample_summary">5 100,00 €</string>
+    <string name="widget_goals_sample_goal">Férias de verão</string>
+    <string name="widget_goals_sample_amounts">1 800,00 € / 2 400 €</string>
+    <string name="widget_account_name">Cashflow · conta</string>
+    <string name="widget_account_description">O seu saldo, o mesmo valor da barra de topo da app.</string>
+    <string name="widget_account_label">Na minha conta</string>
+    <string name="widget_account_connect">Ligue o telemóvel na app</string>
+    <string name="widget_account_sample_note">Atualizado hoje</string>
+    <string name="widget_compare_sample">Menos 86 € gastos do que 1–16 out</string>
+    <string name="widget_totals_stale">Abra a app para atualizar</string>
+    <string name="widget_show_amounts">Mostrar valores por momentos</string>
+    <string name="widget_hide_amounts">Ocultar valores</string>
+    <string name="widget_add_expense">Adicionar despesa</string>
+    <string name="widget_add_income">Adicionar receita</string>
+</resources>

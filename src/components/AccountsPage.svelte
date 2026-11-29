@@ -1,0 +1,296 @@
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  import { onMount } from 'svelte';
+  import type { AccountsSnapshot } from '../lib/accounts.ts';
+  import { loadAccountsCache, readAccounts, saveAccountsCache } from '../lib/accounts-load.ts';
+  import { dueMonthOf, ownershipOf, totalsOf, valueMonthOf } from '../lib/accounts-view.ts';
+  import { currentMonth, formatMonth } from '../lib/date.ts';
+  import { readStamp } from '../lib/goals-text.ts';
+  import { t } from '../lib/i18n/index.ts';
+  import { formatCents, formatWholeEuros } from '../lib/money.ts';
+  import { menuIcon } from '../lib/navigation.ts';
+  import type { Storage } from '../lib/storage/types.ts';
+  import { createReader } from '../lib/sync/client.ts';
+  import { createServerRead, failureMessage, type ReadFailure } from '../lib/server-read.ts';
+  import Icon from './Icon.svelte';
+  import EmptyState from './EmptyState.svelte';
+  import ReadFreshness from './ReadFreshness.svelte';
+  import ReadStatus from './ReadStatus.svelte';
+  import ScreenHeader from './ScreenHeader.svelte';
+
+  interface Props {
+    storage: Storage;
+    /** Which page: the savings accounts, the investment accounts or the credits. */
+    kind: 'savings' | 'investments' | 'credits';
+    /** The person this phone belongs to; says which accounts are theirs. */
+    person: string | null;
+    onback: () => void;
+    menu: Snippet;
+  }
+  let { storage, kind, person, onback, menu }: Props = $props();
+
+  const reader = createReader();
+
+  let snapshot = $state<AccountsSnapshot | null>(null);
+  let loading = $state(true);
+  let failure = $state<ReadFailure | null>(null);
+
+  const read = createServerRead<AccountsSnapshot>({
+    storage: () => storage,
+    read: (config) => readAccounts(reader, config),
+    keep: async (answer) => {
+      snapshot = answer;
+      await saveAccountsCache(storage, answer);
+    },
+    onchange: (state) => {
+      loading = state.loading;
+      failure = state.failure;
+    },
+  });
+  const refresh = read.refresh;
+
+  onMount(() => {
+    void (async () => {
+      snapshot = await loadAccountsCache(storage);
+      await refresh();
+    })();
+  });
+
+  const totals = $derived(snapshot ? totalsOf(snapshot) : null);
+  const stamp = $derived(snapshot ? readStamp(snapshot.readAt, new Date()) : null);
+  const title = $derived(
+    t(
+      kind === 'savings'
+        ? 'menu.savings'
+        : kind === 'investments'
+          ? 'menu.investments'
+          : 'menu.credits',
+    ),
+  );
+
+  const failureText = (f: ReadFailure) =>
+    failureMessage(f, {
+      notConnected: t('accounts.notConnected'),
+      unauthorized: t('accounts.unauthorized'),
+      offline: t('accounts.offline'),
+      failed: t('accounts.failed'),
+    });
+
+  function whose(owner: string | null): string {
+    const o = ownershipOf(owner, person);
+    if (o === 'yours') return t('accounts.yours');
+    return o === 'household' ? t('accounts.household') : (owner ?? '');
+  }
+
+  function valueText(month: string | null): string {
+    return month ? t('accounts.valueIn', { month: formatMonth(month) }) : t('accounts.noValue');
+  }
+</script>
+
+<main class="screen">
+  <ScreenHeader {title} {onback} {menu} />
+
+  {#if snapshot === null}
+    <ReadStatus
+      {loading}
+      loadingText={t('accounts.loading')}
+      failure={failure ? failureText(failure) : ''}
+      canRetry={failure !== 'not-connected'}
+      onretry={refresh}
+    />
+  {:else if totals}
+    <section class="hero" aria-labelledby="total-title">
+      <p id="total-title" class="muted label">
+        {t(
+          kind === 'savings'
+            ? 'accounts.totalSavings'
+            : kind === 'investments'
+              ? 'accounts.totalInvestments'
+              : 'accounts.stillToPay',
+        )}
+      </p>
+      <p class="big">
+        {formatCents(
+          kind === 'savings'
+            ? totals.savingsCents
+            : kind === 'investments'
+              ? totals.investmentsCents
+              : totals.creditsCents,
+        )}
+      </p>
+      <ReadFreshness
+        {stamp}
+        {loading}
+        failure={failure ? failureText(failure) : null}
+        onrefresh={refresh}
+      />
+    </section>
+
+    {#if kind === 'savings'}
+      {#if snapshot.savings.length === 0}<EmptyState
+          icon={menuIcon('savings')}
+          title={t('accounts.none')}
+        />{/if}
+      <ul class="cards">
+        {#each snapshot.savings as account (account.id)}
+          <li>
+            <div class="line">
+              <strong>{account.name}</strong>
+              <strong>{formatCents(account.balanceCents)}</strong>
+            </div>
+            <p class="muted sub">
+              {whose(account.owner)} · {valueText(account.lastSnapshotMonth)}
+              {#if account.targetCents !== null}
+                · {t('accounts.targetOf', {
+                  target: formatWholeEuros(account.targetCents),
+                  pct: account.progressPct,
+                })}
+              {/if}
+            </p>
+            {#if account.targetCents !== null}
+              <div
+                class="bar"
+                role="progressbar"
+                aria-label={account.name}
+                aria-valuenow={account.progressPct}
+                aria-valuemin="0"
+                aria-valuemax="100"
+              >
+                <div class="fill" style:width="{Math.min(account.progressPct, 100)}%"></div>
+              </div>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    {:else if kind === 'investments'}
+      {#if snapshot.investments.length === 0}<EmptyState
+          icon={menuIcon('investments')}
+          title={t('accounts.none')}
+        />{/if}
+      <ul class="cards">
+        {#each snapshot.investments as account (account.id)}
+          <li>
+            <div class="line">
+              <strong>{account.name}</strong>
+              <strong>{formatCents(account.currentValueCents)}</strong>
+            </div>
+            <p class="muted sub">{whose(account.owner)} · {valueText(valueMonthOf(account))}</p>
+            <ul class="rows">
+              {#each account.instruments as instrument (instrument.id)}
+                <li>
+                  <div class="line">
+                    <span>{instrument.name}</span>
+                    <span>{formatCents(instrument.currentValueCents)}</span>
+                  </div>
+                  <p class="muted sub">
+                    {t('accounts.added', { amount: formatCents(instrument.allocatedCents) })} · {valueText(
+                      instrument.lastSnapshotMonth,
+                    )}
+                  </p>
+                </li>
+              {/each}
+            </ul>
+          </li>
+        {/each}
+      </ul>
+    {:else}
+      {#if snapshot.credits.length === 0}<EmptyState
+          icon={menuIcon('credits')}
+          title={t('accounts.none')}
+        />{/if}
+      <ul class="cards">
+        {#each snapshot.credits as credit (credit.id)}
+          {@const dueMonth = dueMonthOf(credit, snapshot)}
+          <li>
+            <div class="line">
+              <strong>{credit.name}</strong>
+              <strong>{formatCents(credit.outstandingPrincipalCents)}</strong>
+            </div>
+            <p class="muted sub">
+              {#if credit.status === 'paid_off'}
+                {t('accounts.paidOff')}
+              {:else}
+                {t('accounts.paid', { pct: credit.progressPct })}
+                {#if credit.expectedDay !== null}
+                  · {t('accounts.dueDay', { day: credit.expectedDay })}
+                {/if}
+                {#if dueMonth === null && credit.lastPaymentMonth === currentMonth()}
+                  · {t('accounts.recorded', { month: formatMonth(currentMonth()) })}
+                {/if}
+              {/if}
+            </p>
+            {#if dueMonth !== null}
+              <p class="tag">{t('accounts.notRecorded', { month: formatMonth(dueMonth) })}</p>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  {/if}
+</main>
+
+<style>
+  .hero {
+    margin-top: var(--space-3);
+  }
+  .label {
+    display: block;
+    font-size: 0.8rem;
+    margin: 0;
+  }
+  .big {
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .cards,
+  .rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .cards {
+    margin-top: var(--space-4);
+  }
+  .cards > li {
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .rows {
+    margin-top: var(--space-2);
+    padding-left: var(--space-3);
+  }
+  .rows > li {
+    padding: var(--space-2) 0;
+  }
+  .line {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .sub {
+    margin: var(--space-1) 0 0;
+    font-size: 0.8rem;
+  }
+  .bar {
+    height: 0.5rem;
+    margin-top: var(--space-2);
+    border-radius: 999px;
+    background: var(--rule);
+  }
+  .fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent);
+  }
+  .tag {
+    display: inline-block;
+    margin: var(--space-1) 0 0;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--out);
+    border-radius: 999px;
+    color: var(--out);
+    font-size: 0.8rem;
+  }
+</style>
