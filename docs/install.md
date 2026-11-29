@@ -69,7 +69,7 @@ To build an APK from the current `main`:
 The Android job fails if the APK declares any permission outside the approved
 set (see [design.md](design.md)), and prints who signed it.
 
-Each APK uses the workflow run number as its version code, so a newer manually
+Each APK uses 1000 plus the workflow run number as its version code, so a newer manually
 built or released APK installs over an older one and keeps the data. A manual
 build from `main` is labelled `-dev+<commit>` in the app's menu and in Settings.
 Versioned APKs are published as GitHub releases; see
