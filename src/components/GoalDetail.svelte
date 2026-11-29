@@ -113,7 +113,7 @@
     <h2>{t('goals.numbers')}</h2>
     <dl class="facts">
       <div>
-        <dt class="muted">{t('goals.allocated')}</dt>
+        <dt class="muted">{t(closed ? 'goals.allocatedClosed' : 'goals.allocated')}</dt>
         <dd>{formatCents(goal.allocatedCents)}</dd>
       </div>
       <div>

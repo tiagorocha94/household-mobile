@@ -497,6 +497,7 @@ export const en = {
   'goals.numbers': 'Numbers',
   'goals.monthlyAllocation': 'Planned each month',
   'goals.allocated': 'Allocated so far',
+  'goals.allocatedClosed': 'Saved',
   'goals.spent': 'Spent from the goal',
   'goals.balance': 'Balance',
   'goals.closingBalance': 'Closing balance',
