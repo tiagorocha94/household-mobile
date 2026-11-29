@@ -15,8 +15,8 @@ documented in [design.md](design.md), [server pages](design/server-pages.md) and
 
 - Test migrations from every earlier schema version with realistic data, and consider
   an Android instrumented smoke test for what [install.md](install.md) checks by hand.
-  Do this when the repo is moved into household-mobile, together with the closer
-  documentation of the link to household-webapp.
+  Do it together with the closer documentation of the link to household-webapp (a
+  compatibility table, and a check that the category list matches the server's CSV).
 
 ## Accessibility and appearance
 
