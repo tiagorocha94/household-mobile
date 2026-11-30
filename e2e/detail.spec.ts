@@ -68,7 +68,8 @@ test.beforeEach(async ({ page }) => {
       },
     ],
     entities: [
-      { id: 3, name: 'Trading212', kind: 'broker', user: 'alice', currentValueCents: 0 },
+      // Written differently from the username the phone was enrolled with: still the person's own.
+      { id: 3, name: 'Trading212', kind: 'broker', user: 'Alice', currentValueCents: 0 },
       { id: 4, name: 'XTB', kind: 'broker', user: 'bob', currentValueCents: 0 },
     ],
     instruments: { 3: [instrument(7, 'VWCE'), instrument(8, 'Bonds')], 4: [instrument(10, 'X')] },

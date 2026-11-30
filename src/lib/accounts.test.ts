@@ -1,22 +1,36 @@
 import { describe, expect, it } from 'vitest';
-import { choiceOf, payableCredits, usableAccounts, usableBy } from './accounts.ts';
+import { choiceOf, payableCredits, sameUser, usableAccounts, usableBy } from './accounts.ts';
 
 describe('usableBy', () => {
   it('allows the person own accounts and the household ones, not other people', () => {
-    expect(usableBy('tiago', 'tiago')).toBe(true);
-    expect(usableBy(null, 'tiago')).toBe(true);
-    expect(usableBy('marina', 'tiago')).toBe(false);
+    expect(usableBy('alice', 'alice')).toBe(true);
+    expect(usableBy(null, 'alice')).toBe(true);
+    expect(usableBy('bob', 'alice')).toBe(false);
+  });
+
+  it('ignores case and surrounding spaces when comparing the names', () => {
+    expect(usableBy('Alice', 'alice')).toBe(true);
+    expect(usableBy('alice', 'Alice ')).toBe(true);
+    expect(usableBy('Bob', 'alice')).toBe(false);
+  });
+});
+
+describe('sameUser', () => {
+  it('compares names without case or surrounding spaces', () => {
+    expect(sameUser('Alice', 'alice')).toBe(true);
+    expect(sameUser(' alice', 'ALICE ')).toBe(true);
+    expect(sameUser('alice', 'alice2')).toBe(false);
   });
 });
 
 describe('usableAccounts', () => {
   it('lists only what the person can use, in order', () => {
     const accounts = [
-      { id: 1, owner: 'marina' },
+      { id: 1, owner: 'bob' },
       { id: 2, owner: null },
-      { id: 3, owner: 'tiago' },
+      { id: 3, owner: 'alice' },
     ];
-    expect(usableAccounts(accounts, 'tiago').map((a) => a.id)).toEqual([2, 3]);
+    expect(usableAccounts(accounts, 'alice').map((a) => a.id)).toEqual([2, 3]);
   });
 });
 
