@@ -54,7 +54,8 @@
   import { createRecurringRunner } from './lib/recurring-run.ts';
   import { summarizePending } from './lib/pending-notice.ts';
   import { summarizeAdded } from './lib/recurring-notice.ts';
-  import { backAction, hasOpenForm, type Screen } from './lib/navigation.ts';
+  import { backStep, hasOpenForm, pushHistory, type Screen } from './lib/navigation.ts';
+  import ExitHint from './components/ExitHint.svelte';
   import { loadPreferences } from './lib/preferences.ts';
   import { loadPerson } from './lib/session.ts';
   import { openStorage, type Storage } from './lib/storage/index.ts';
@@ -72,6 +73,11 @@
   // The modules the household server runs, as last said; null until it has said (everything shows).
   let modules = $state<ServerModules>(null);
   let screen = $state<Screen>({ name: 'home' });
+  // The screens the person came from, so back returns along the same path.
+  let history = $state<readonly Screen[]>([]);
+  // True for two seconds after back is pressed with nothing left to go back to.
+  let exitHint = $state(false);
+  let exitTimer: ReturnType<typeof setTimeout> | undefined;
   let pendingWidgetDirection = $state<Direction | null>(null);
   let pendingWidgetGoals = $state(false);
   let pendingNotificationTarget = $state<PendingNotificationTarget | null>(null);
@@ -247,16 +253,19 @@
     menuOpen = false;
     leaving(next);
     if (next.name !== 'form') resetMovements();
+    history = pushHistory(history, screen, next);
     screen = next;
     void reloadPending();
     if (boot.kind === 'ready') void syncPendingNotifications(boot.storage, notificationsEnabled);
   }
-  // Back from the form returns to the page it was opened from; from any other page, to home.
+  // Back from a form returns to the page it was opened from; from any other page, to the page
+  // the person came from (home when there is none).
   function back() {
     menuOpen = false;
     if (screen.name !== 'form') resetMovements();
-    const action = backAction(screen);
-    const next: Screen = action.kind === 'show' ? action.screen : { name: 'home' };
+    const step = backStep(screen, false, history);
+    history = step.history;
+    const next: Screen = step.action.kind === 'show' ? step.action.screen : { name: 'home' };
     leaving(next);
     screen = next;
     void reloadPending();
@@ -385,17 +394,28 @@
     };
   });
 
+  // Nothing left to go back to: the first press only says so, a second one within two
+  // seconds leaves the app (it is only minimised, so nothing is lost).
+  function leaveApp() {
+    clearTimeout(exitTimer);
+    if (exitHint) {
+      exitHint = false;
+      void CapacitorApp.minimizeApp();
+      return;
+    }
+    exitHint = true;
+    exitTimer = setTimeout(() => (exitHint = false), 2000);
+  }
+
   // The phone's back button. Capacitor only reports it to the app when a
   // listener is registered, and then the app decides what it does.
   $effect(() => {
     if (!Capacitor.isNativePlatform()) return;
     const handle = CapacitorApp.addListener('backButton', () => {
-      const action = backAction(screen, menuOpen);
+      const { action } = backStep(screen, menuOpen, history);
       if (action.kind === 'close-menu') menuOpen = false;
-      else if (action.kind === 'show') {
-        screen = action.screen;
-        void reloadPending();
-      } else void CapacitorApp.minimizeApp();
+      else if (action.kind === 'show') back();
+      else leaveApp();
     });
     return () => {
       void handle.then((h) => h.remove());
@@ -720,6 +740,10 @@
     />
   {/if}
 {/key}
+
+{#if exitHint}
+  <ExitHint />
+{/if}
 
 {#if deletion}
   <UndoBar {deletion} onundo={undoDelete} ondismiss={() => deferred?.dismiss()} />

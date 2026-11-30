@@ -503,6 +503,7 @@ export const pt: Record<MessageKey, string> = {
   'goals.chartClosed': 'Fechado: {amount}',
   'goals.numbers': 'Números',
   'goals.monthlyAllocation': 'Planeado por mês',
+  'back.exitHint': 'Carregue de novo em Voltar para sair',
   'goals.allocated': 'Atribuído até agora',
   'goals.spent': 'Gasto do objetivo',
   'goals.balance': 'Saldo',

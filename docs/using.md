@@ -19,7 +19,10 @@ phone; disconnecting removes it.
   Incomes tabs, a pie chart and one line per category with its amount and share.
   Tap a category to list only its movements. The list icon (or **Movements** in the
   menu) opens every movement of the month, where one can be edited or deleted. The
-  menu button opens every page.
+  menu button opens every page. The phone's back button returns along the pages
+  visited (up to the last 30); a form returns to the page that opened it. With nothing left
+  to go back to it shows "Press back again to exit", and pressing it again within two
+  seconds leaves the app.
 - The overview compares the month with the previous one, in a line under the balance
   and under each category. The list under the chart shows every active category,
   with 0,00 € when unused, so a category that dropped to nothing still explains the

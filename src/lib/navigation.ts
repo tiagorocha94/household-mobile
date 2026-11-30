@@ -59,6 +59,54 @@ export function backAction(screen: Screen, menuOpen = false): BackAction {
   return { kind: 'show', screen: { name: 'home' } };
 }
 
+/** The most screens the back history remembers; the oldest are dropped first. */
+export const HISTORY_LIMIT = 30;
+
+/** The screens where something is typed or confirmed: they never go into the back history. */
+function isFormScreen(screen: Screen): boolean {
+  return (
+    screen.name === 'form' || screen.name === 'recurring-form' || screen.name === 'pending-form'
+  );
+}
+
+function sameScreen(a: Screen, b: Screen): boolean {
+  if (a.name !== b.name) return false;
+  return (a.name === 'goal' ? a.id : null) === (b.name === 'goal' ? b.id : null);
+}
+
+/**
+ * The back history after going from `from` to `to`: `from` is added, unless either is a
+ * form (a form returns to the page it was opened from, by itself) or it is the same screen.
+ */
+export function pushHistory(
+  history: readonly Screen[],
+  from: Screen,
+  to: Screen,
+): readonly Screen[] {
+  if (isFormScreen(from) || isFormScreen(to) || sameScreen(from, to)) return history;
+  return [...history, from].slice(-HISTORY_LIMIT);
+}
+
+/**
+ * What back does, and the history after it. A form returns to the page it was opened from.
+ * Any other screen returns to the screen the person came from, step by step; with no history
+ * left (the app was opened straight on that page) it returns home, and from the home screen
+ * it leaves the app.
+ */
+export function backStep(
+  screen: Screen,
+  menuOpen: boolean,
+  history: readonly Screen[],
+): { action: BackAction; history: readonly Screen[] } {
+  if (menuOpen || isFormScreen(screen)) return { action: backAction(screen, menuOpen), history };
+  let rest = history;
+  while (rest.length > 0 && sameScreen(rest[rest.length - 1], screen)) rest = rest.slice(0, -1);
+  if (rest.length > 0) {
+    return { action: { kind: 'show', screen: rest[rest.length - 1] }, history: rest.slice(0, -1) };
+  }
+  return { action: backAction(screen), history: rest };
+}
+
 /**
  * A menu entry. `cashflow` is what is added many times a month and comes first; `accounts` and
  * `plans` pages show the household's data from the server; `app` is the app's own settings.
