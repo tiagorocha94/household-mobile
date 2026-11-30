@@ -504,6 +504,7 @@ export const pt: Record<MessageKey, string> = {
   'goals.numbers': 'Números',
   'goals.monthlyAllocation': 'Planeado por mês',
   'goals.allocated': 'Atribuído até agora',
+  'goals.allocatedClosed': 'Poupado',
   'goals.spent': 'Gasto do objetivo',
   'goals.balance': 'Saldo',
   'goals.closingBalance': 'Saldo final',

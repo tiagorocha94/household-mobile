@@ -188,5 +188,7 @@ test.describe('goals', () => {
     await expect(page.getByText('Closing balance')).toBeVisible();
     await expect(page.getByRole('img', { name: /^Balance against plan by month/ })).toBeVisible();
     await expect(page.getByText('Closed: 120,00 €')).toBeVisible();
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+    await expect(page.getByText('Allocated so far')).toHaveCount(0);
   });
 });
