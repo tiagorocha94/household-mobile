@@ -69,6 +69,18 @@ describe('graphSeries', () => {
     expect(series[2]).toMatchObject({ incomeCents: 2000, expenseCents: 300, netCents: 1700 });
   });
 
+  it('starts the year view at the month of the first movement', () => {
+    const series = graphSeries('year', movements, CATEGORIES, 2024, '2026-03');
+    expect(series[0].period).toBe('2024-05');
+    expect(series).toHaveLength(8);
+  });
+
+  it('starts the last twelve months at the first movement too', () => {
+    const recent = [mv('2026-10-10', 'Groceries', 500)];
+    const series = graphSeries('year', recent, CATEGORIES, 2026, '2026-12', 'last12', '2026-12');
+    expect(series.map((r) => r.period)).toEqual(['2026-10', '2026-11', '2026-12']);
+  });
+
   it('gives one row per year with data in the years view, oldest first', () => {
     const series = graphSeries('years', movements, CATEGORIES, 2026, '2026-03');
     expect(series.map((r) => r.period)).toEqual(['2024', '2026']);

@@ -2,7 +2,14 @@
 import type { Category } from './categories.ts';
 import { buildMonthView, type MonthView } from './view.ts';
 import { addMonths, monthsOfYear, yearOf } from './date.ts';
-import { monthSeries, yearSeries, yearsWithData, type PeriodTotals } from './series.ts';
+import {
+  firstMonth,
+  monthSeries,
+  monthsFrom,
+  yearSeries,
+  yearsWithData,
+  type PeriodTotals,
+} from './series.ts';
 import type { Movement } from './types.ts';
 
 /** `year`: the months of one year; `years`: one row per year with data. */
@@ -52,10 +59,14 @@ export function graphSeries(
   span: MonthsSpan = 'calendar',
   now: string = currentMonth,
 ): PeriodTotals[] {
+  // Months before the first movement are not shown: there was nothing to record yet.
+  const first = firstMonth(movements);
   if (mode === 'year' && span === 'last12') {
-    return monthSeries(movements, categories, lastTwelveMonths(now));
+    return monthSeries(movements, categories, monthsFrom(lastTwelveMonths(now), first));
   }
-  if (mode === 'year') return monthSeries(movements, categories, monthsOfYear(year));
+  if (mode === 'year') {
+    return monthSeries(movements, categories, monthsFrom(monthsOfYear(year), first));
+  }
   return yearSeries(
     movements,
     categories,

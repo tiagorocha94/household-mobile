@@ -60,6 +60,21 @@ export function yearsWithData(movements: readonly Movement[]): string[] {
   return [...new Set(movements.map((m) => m.date.slice(0, 4)))].sort();
 }
 
+/** The month (`YYYY-MM`) of the earliest movement, or null when there are none. */
+export function firstMonth(movements: readonly Movement[]): string | null {
+  let first: string | null = null;
+  for (const m of movements) {
+    const month = m.date.slice(0, 7);
+    if (first === null || month < first) first = month;
+  }
+  return first;
+}
+
+/** The months from `first` on: earlier ones have no data to show or average. All of them without a first month. */
+export function monthsFrom(months: readonly string[], first: string | null): string[] {
+  return first === null ? [...months] : months.filter((m) => m >= first);
+}
+
 /** The sum of a series, for the total row. `period` is left empty. */
 export function sumSeries(series: readonly PeriodTotals[]): PeriodTotals {
   const total: PeriodTotals = { period: '', incomeCents: 0, expenseCents: 0, netCents: 0 };
