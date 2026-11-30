@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { backAction, hasOpenForm, MENU_ITEMS, menuIcon, type Screen } from './navigation.ts';
+import {
+  backAction,
+  backStep,
+  hasOpenForm,
+  HISTORY_LIMIT,
+  MENU_ITEMS,
+  menuIcon,
+  pushHistory,
+  type Screen,
+} from './navigation.ts';
 
 describe('backAction', () => {
   it('returns to the home screen from the add form', () => {
@@ -153,5 +162,84 @@ describe('menuIcon', () => {
 
   it('has an icon for every page that the menu links to', () => {
     for (const item of MENU_ITEMS) expect(menuIcon(item.screen.name)).toBe(item.icon);
+  });
+});
+
+describe('back history', () => {
+  const home: Screen = { name: 'home' };
+  const movements: Screen = { name: 'movements' };
+  const goals: Screen = { name: 'goals' };
+
+  it('goes back along the path taken through the menu, step by step', () => {
+    let history: readonly Screen[] = [];
+    history = pushHistory(history, home, movements);
+    history = pushHistory(history, movements, goals);
+    history = pushHistory(history, goals, home);
+
+    let step = backStep(home, false, history);
+    expect(step.action).toEqual({ kind: 'show', screen: goals });
+    step = backStep(goals, false, step.history);
+    expect(step.action).toEqual({ kind: 'show', screen: movements });
+    step = backStep(movements, false, step.history);
+    expect(step.action).toEqual({ kind: 'show', screen: home });
+    step = backStep(home, false, step.history);
+    expect(step.action).toEqual({ kind: 'leave' });
+  });
+
+  it('leaves the app from the home screen with an empty history', () => {
+    expect(backStep(home, false, []).action).toEqual({ kind: 'leave' });
+  });
+
+  it('returns home from a page opened without a history, and from a goal to Goals', () => {
+    expect(backStep(movements, false, []).action).toEqual({ kind: 'show', screen: home });
+    expect(backStep({ name: 'goal', id: 2 }, false, []).action).toEqual({
+      kind: 'show',
+      screen: goals,
+    });
+  });
+
+  it('closes the menu first and leaves the history alone', () => {
+    const history = [home];
+    expect(backStep(movements, true, history)).toEqual({
+      action: { kind: 'close-menu' },
+      history,
+    });
+  });
+
+  it('does not remember forms: they return to the page they were opened from', () => {
+    const history = pushHistory([], home, movements);
+    expect(pushHistory(history, movements, { name: 'form', id: null, from: 'movements' })).toBe(
+      history,
+    );
+    expect(pushHistory(history, { name: 'form', id: 3, from: 'movements' }, movements)).toBe(
+      history,
+    );
+    expect(backStep({ name: 'form', id: 3, from: 'movements' }, false, history)).toEqual({
+      action: { kind: 'show', screen: movements },
+      history,
+    });
+  });
+
+  it('does not add the page already showing, and skips it if it is on top', () => {
+    expect(pushHistory([home], movements, movements)).toEqual([home]);
+    expect(backStep(movements, false, [home, movements]).action).toEqual({
+      kind: 'show',
+      screen: home,
+    });
+  });
+
+  it('tells goals apart by id', () => {
+    const one: Screen = { name: 'goal', id: 1 };
+    const two: Screen = { name: 'goal', id: 2 };
+    expect(pushHistory([], one, two)).toEqual([one]);
+  });
+
+  it('keeps at most HISTORY_LIMIT screens, dropping the oldest', () => {
+    let history: readonly Screen[] = [];
+    for (let i = 0; i < HISTORY_LIMIT + 5; i++) {
+      history = pushHistory(history, { name: 'goal', id: i }, { name: 'goal', id: i + 1 });
+    }
+    expect(history).toHaveLength(HISTORY_LIMIT);
+    expect(history[0]).toEqual({ name: 'goal', id: 5 });
   });
 });

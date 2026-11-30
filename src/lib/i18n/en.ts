@@ -496,6 +496,7 @@ export const en = {
   'goals.chartClosed': 'Closed: {amount}',
   'goals.numbers': 'Numbers',
   'goals.monthlyAllocation': 'Planned each month',
+  'back.exitHint': 'Press back again to exit',
   'goals.allocated': 'Allocated so far',
   'goals.allocatedClosed': 'Saved',
   'goals.spent': 'Spent from the goal',
