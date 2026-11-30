@@ -3,34 +3,34 @@ import { choiceOf, payableCredits, sameUser, usableAccounts, usableBy } from './
 
 describe('usableBy', () => {
   it('allows the person own accounts and the household ones, not other people', () => {
-    expect(usableBy('tiago', 'tiago')).toBe(true);
-    expect(usableBy(null, 'tiago')).toBe(true);
-    expect(usableBy('marina', 'tiago')).toBe(false);
+    expect(usableBy('alice', 'alice')).toBe(true);
+    expect(usableBy(null, 'alice')).toBe(true);
+    expect(usableBy('bob', 'alice')).toBe(false);
   });
 
   it('ignores case and surrounding spaces when comparing the names', () => {
-    expect(usableBy('Tiago', 'tiago')).toBe(true);
-    expect(usableBy('tiago', 'Tiago ')).toBe(true);
-    expect(usableBy('Marina', 'tiago')).toBe(false);
+    expect(usableBy('Alice', 'alice')).toBe(true);
+    expect(usableBy('alice', 'Alice ')).toBe(true);
+    expect(usableBy('Bob', 'alice')).toBe(false);
   });
 });
 
 describe('sameUser', () => {
   it('compares names without case or surrounding spaces', () => {
-    expect(sameUser('Tiago', 'tiago')).toBe(true);
-    expect(sameUser(' tiago', 'TIAGO ')).toBe(true);
-    expect(sameUser('tiago', 'tiago2')).toBe(false);
+    expect(sameUser('Alice', 'alice')).toBe(true);
+    expect(sameUser(' alice', 'ALICE ')).toBe(true);
+    expect(sameUser('alice', 'alice2')).toBe(false);
   });
 });
 
 describe('usableAccounts', () => {
   it('lists only what the person can use, in order', () => {
     const accounts = [
-      { id: 1, owner: 'marina' },
+      { id: 1, owner: 'bob' },
       { id: 2, owner: null },
-      { id: 3, owner: 'tiago' },
+      { id: 3, owner: 'alice' },
     ];
-    expect(usableAccounts(accounts, 'tiago').map((a) => a.id)).toEqual([2, 3]);
+    expect(usableAccounts(accounts, 'alice').map((a) => a.id)).toEqual([2, 3]);
   });
 });
 

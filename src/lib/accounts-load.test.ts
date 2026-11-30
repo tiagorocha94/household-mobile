@@ -17,7 +17,7 @@ const now = () => new Date('2026-11-08T12:00:00Z');
 const savings = {
   id: 1,
   name: 'Rainy day',
-  owner: 'tiago',
+  owner: 'alice',
   targetCents: null,
   progressPct: 0,
   balanceCents: 5000,
@@ -60,7 +60,7 @@ const due = {
 function answers(overrides: Record<string, ReadResult> = {}) {
   const table: Record<string, ReadResult> = {
     '/api/v1/savings/accounts': { kind: 'ok', body: [savings] },
-    '/api/v1/investments/entities': { kind: 'ok', body: [entity(2, 'tiago'), entity(4, null)] },
+    '/api/v1/investments/entities': { kind: 'ok', body: [entity(2, 'alice'), entity(4, null)] },
     '/api/v1/investments/entities/2/instruments': { kind: 'ok', body: [instrument] },
     '/api/v1/investments/entities/4/instruments': { kind: 'ok', body: [] },
     '/api/v1/credits': { kind: 'ok', body: [credit] },
@@ -85,7 +85,7 @@ describe('readAccounts', () => {
     expect(snapshot.readAt).toBe('2026-11-08T12:00:00.000Z');
     expect(snapshot.savings).toEqual([savings]);
     expect(snapshot.investments.map((a) => [a.id, a.owner, a.instruments.length])).toEqual([
-      [2, 'tiago', 1],
+      [2, 'alice', 1],
       [4, null, 0],
     ]);
     expect(snapshot.credits).toEqual([credit]);

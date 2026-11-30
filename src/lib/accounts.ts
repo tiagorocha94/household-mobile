@@ -77,7 +77,7 @@ export interface AccountsSnapshot {
 /**
  * Whether two usernames are the same person. Case and surrounding spaces do not matter: the
  * server's owner of an account and the name this phone was enrolled with are not always written
- * the same way ("Tiago" and "tiago").
+ * the same way ("Alice" and "alice").
  */
 export function sameUser(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();

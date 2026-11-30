@@ -29,11 +29,11 @@ const credit = (id: number, status: string, outstanding: number): Credit => ({
 
 describe('ownershipOf', () => {
   it('says whose an account is', () => {
-    expect(ownershipOf('tiago', 'tiago')).toBe('yours');
-    expect(ownershipOf('marina', 'tiago')).toBe('other');
-    expect(ownershipOf(null, 'tiago')).toBe('household');
-    expect(ownershipOf('tiago', null)).toBe('other');
-    expect(ownershipOf('Tiago', 'tiago')).toBe('yours');
+    expect(ownershipOf('alice', 'alice')).toBe('yours');
+    expect(ownershipOf('bob', 'alice')).toBe('other');
+    expect(ownershipOf(null, 'alice')).toBe('household');
+    expect(ownershipOf('alice', null)).toBe('other');
+    expect(ownershipOf('Alice', 'alice')).toBe('yours');
   });
 });
 
@@ -63,7 +63,7 @@ describe('totalsOf and dueMonthOf', () => {
       {
         id: 2,
         name: 'T',
-        owner: 'marina',
+        owner: 'bob',
         targetCents: null,
         progressPct: 0,
         balanceCents: 200,
