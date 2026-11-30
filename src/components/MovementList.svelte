@@ -20,7 +20,7 @@
     <li>
       <button type="button" class="row" onclick={() => onedit(row.id)}>
         <span class="badge" style:background={row.color}>
-          <Icon name={row.icon} size={20} color={iconColorOn(row.color)} />
+          <Icon name={row.icon} size={16} color={iconColorOn(row.color)} />
         </span>
         <span class="text">
           <span class="category">
@@ -65,10 +65,11 @@
   .row {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: 0.625rem;
     width: 100%;
-    min-height: 3.5rem;
-    padding: var(--space-2) 0;
+    min-height: 2.875rem;
+    padding: 0.1875rem 0;
+    font-size: 0.9375rem;
     border: 0;
     background: transparent;
     text-align: left;
@@ -77,8 +78,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 1.75rem;
+    height: 1.75rem;
     border-radius: 50%;
     flex: none;
   }
@@ -95,7 +96,7 @@
     white-space: nowrap;
   }
   .note {
-    font-size: 0.85rem;
+    font-size: 0.78rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -113,7 +114,7 @@
     align-items: center;
     gap: 0.2rem;
     align-self: flex-start;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 600;
     color: var(--balance);
   }
