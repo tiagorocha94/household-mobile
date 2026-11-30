@@ -16,6 +16,18 @@ export interface LimitRow {
 }
 
 /**
+ * Where the limit sits on a bar that has grown to the amount used: the limit divided by the
+ * amount, so a small excess puts it near the end and a big one near the start. Null while the
+ * limit is not exceeded, when the bar simply ends at the limit.
+ */
+export function limitMarker(usedCents: number, limitCents: number): number | null {
+  if (!Number.isSafeInteger(limitCents) || limitCents <= 0) {
+    throw new Error('limit must be positive');
+  }
+  return usedCents > limitCents ? limitCents / usedCents : null;
+}
+
+/**
  * The status of an amount against a limit. Reaching the limit exactly is not
  * exceeding it; one cent more is.
  */

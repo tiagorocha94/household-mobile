@@ -1,6 +1,7 @@
 <script lang="ts">
   import { categoryLabel, t } from '../lib/i18n/index.ts';
   import { iconColorOn } from '../lib/color.ts';
+  import { limitMarker } from '../lib/limits.ts';
   import { displayAmount } from '../lib/privacy-display.ts';
   import Amount from './Amount.svelte';
   import { describePercent } from '../lib/pie.ts';
@@ -78,6 +79,7 @@
             <div class="head">{@render line(row)}</div>
           {/if}
           {#if row.limit}
+            {@const marker = hideAmounts ? null : limitMarker(row.cents, row.limit.limitCents)}
             <div
               class="bar"
               role="progressbar"
@@ -92,7 +94,15 @@
                     limit: displayAmount(row.limit.limitCents, false),
                   })}
             >
-              <div class="fill" style:width="{row.limit.fill * 100}%"></div>
+              {#if marker === null}
+                <div class="fill" style:width="{row.limit.fill * 100}%"></div>
+              {:else}
+                <!-- Over the limit: the bar is the whole amount, paler up to the limit and solid
+                     past it, with a tick where the limit is. -->
+                <div class="fill within" style:width="{marker * 100}%"></div>
+                <div class="fill past" style:left="{marker * 100}%" style:right="0"></div>
+                <div class="tick" style:left="calc({marker * 100}% - 1px)"></div>
+              {/if}
             </div>
             <p class="limit">
               {#if row.limit.exceeded}
@@ -207,14 +217,34 @@
     margin-top: var(--space-1);
     border-radius: 0.25rem;
     background: var(--rule);
-    overflow: hidden;
+    position: relative;
   }
   .fill {
     height: 100%;
     background: var(--accent);
+    border-radius: 0.25rem 0 0 0.25rem;
+  }
+  .fill:only-child {
+    border-radius: 0.25rem;
   }
   .exceeded .fill {
     background: var(--out);
+  }
+  /* Past the limit: paler up to it, solid red beyond. */
+  .exceeded .within {
+    background: color-mix(in srgb, var(--out) 55%, var(--bg));
+  }
+  .past {
+    position: absolute;
+    top: 0;
+    border-radius: 0 0.25rem 0.25rem 0;
+  }
+  .tick {
+    position: absolute;
+    top: -0.2rem;
+    width: 2px;
+    height: 0.9rem;
+    background: var(--ink);
   }
   .limit {
     margin: var(--space-1) 0 0;
