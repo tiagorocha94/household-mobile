@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Category } from './categories.ts';
-import { limitRows, limitStatus } from './limits.ts';
+import { limitMarker, limitRows, limitStatus } from './limits.ts';
 
 describe('limitStatus', () => {
   it('is under the limit', () => {
@@ -24,6 +24,23 @@ describe('limitStatus', () => {
     expect(() => limitStatus(1, 0)).toThrow();
     expect(() => limitStatus(1, -5)).toThrow();
     expect(() => limitStatus(1, 1.5)).toThrow();
+  });
+});
+
+describe('limitMarker', () => {
+  it('is null while the limit is not exceeded, reaching it included', () => {
+    expect(limitMarker(0, 10000)).toBeNull();
+    expect(limitMarker(9999, 10000)).toBeNull();
+    expect(limitMarker(10000, 10000)).toBeNull();
+  });
+
+  it('puts the limit near the end for a small excess and near the start for a big one', () => {
+    expect(limitMarker(12500, 10000)).toBeCloseTo(0.8);
+    expect(limitMarker(40000, 10000)).toBeCloseTo(0.25);
+  });
+
+  it('refuses a limit that is not positive', () => {
+    expect(() => limitMarker(100, 0)).toThrow('limit must be positive');
   });
 });
 

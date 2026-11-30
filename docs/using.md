@@ -41,7 +41,9 @@ movements they create sync like any other.
 Switch off the ones you do not use and set an optional monthly limit on expenses.
 Each expense category shows its limit on its line ("No limit" until one is set); tap
 it to type the amount, and leave the field or press Enter to keep it. This stays on
-the phone and is never sent.
+the phone and is never sent. On the overview a category with a limit shows a bar; once
+the limit is passed the bar grows to what was spent, with a tick where the limit was, so
+a small excess and a big one look different (with amounts hidden the bar just stays full).
 
 ## Graphs (menu)
 

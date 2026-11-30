@@ -128,6 +128,8 @@ test.describe('categories', () => {
 
     await addMovement(page, { category: 'Groceries', amount: '120', date: '2026-03-03' });
     await expect(totals).toContainText('Over the limit by 20,00 €');
+    // The bar marks where the limit was; before the limit is passed it has no tick.
+    await expect(totals.locator('.tick')).toHaveCount(1);
     expect(await pageText(page)).not.toContain('Monthly limits');
   });
 
