@@ -1,5 +1,6 @@
 // What the Accounts pages work out from the accounts read from the server: whose an account is,
 // the totals, and which credits are waiting for this month's payment.
+import { sameUser } from './accounts.ts';
 import type { AccountsSnapshot, Credit, InvestmentAccount } from './accounts.ts';
 
 /** Whose an account is, from the person looking at it. */
@@ -7,7 +8,7 @@ export type Ownership = 'yours' | 'household' | 'other';
 
 export function ownershipOf(owner: string | null, person: string | null): Ownership {
   if (owner === null) return 'household';
-  return owner === person ? 'yours' : 'other';
+  return person !== null && sameUser(owner, person) ? 'yours' : 'other';
 }
 
 /** The month (`YYYY-MM`) of the latest value among the instruments of an account, or null. */

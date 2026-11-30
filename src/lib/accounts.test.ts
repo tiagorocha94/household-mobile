@@ -1,11 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { choiceOf, payableCredits, usableAccounts, usableBy } from './accounts.ts';
+import { choiceOf, payableCredits, sameUser, usableAccounts, usableBy } from './accounts.ts';
 
 describe('usableBy', () => {
   it('allows the person own accounts and the household ones, not other people', () => {
     expect(usableBy('tiago', 'tiago')).toBe(true);
     expect(usableBy(null, 'tiago')).toBe(true);
     expect(usableBy('marina', 'tiago')).toBe(false);
+  });
+
+  it('ignores case and surrounding spaces when comparing the names', () => {
+    expect(usableBy('Tiago', 'tiago')).toBe(true);
+    expect(usableBy('tiago', 'Tiago ')).toBe(true);
+    expect(usableBy('Marina', 'tiago')).toBe(false);
+  });
+});
+
+describe('sameUser', () => {
+  it('compares names without case or surrounding spaces', () => {
+    expect(sameUser('Tiago', 'tiago')).toBe(true);
+    expect(sameUser(' tiago', 'TIAGO ')).toBe(true);
+    expect(sameUser('tiago', 'tiago2')).toBe(false);
   });
 });
 

@@ -74,9 +74,18 @@ export interface AccountsSnapshot {
   due: DueCredit[];
 }
 
+/**
+ * Whether two usernames are the same person. Case and surrounding spaces do not matter: the
+ * server's owner of an account and the name this phone was enrolled with are not always written
+ * the same way ("Tiago" and "tiago").
+ */
+export function sameUser(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
 /** Whether the person can put money into an account of this owner: their own, or the household's. */
 export function usableBy(owner: string | null, person: string): boolean {
-  return owner === null || owner === person;
+  return owner === null || sameUser(owner, person);
 }
 
 /** The accounts the person can put money into, in the order they came. */

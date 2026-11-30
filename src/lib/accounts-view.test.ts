@@ -33,6 +33,7 @@ describe('ownershipOf', () => {
     expect(ownershipOf('marina', 'tiago')).toBe('other');
     expect(ownershipOf(null, 'tiago')).toBe('household');
     expect(ownershipOf('tiago', null)).toBe('other');
+    expect(ownershipOf('Tiago', 'tiago')).toBe('yours');
   });
 });
 
