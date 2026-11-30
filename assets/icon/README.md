@@ -19,7 +19,7 @@ with the lower-right half of the background in a darker teal `#0c5a4d`, split al
   taken from that tool. Its PNGs were too small and looked pixelated, so it is
   a hand-written vector, `android/app/src/main/res/drawable/ic_launcher_foreground.xml`,
   with the two-tone background as the vector `drawable/ic_launcher_background.xml`. It has the same shapes as
-  `icon-foreground.svg`. The house is drawn on the same 108 dp canvas as the legacy icon and kept inside the part circular masks show: only the centre 66 dp circle is always visible, so the corners of the house are close to the edge of what some masks cut.
+  `icon-foreground.svg`. The house is drawn on the same 108 dp canvas as the legacy icon, scaled to 72 % around the centre of the canvas so that it, strokes included, stays inside the centre 66 dp circle, the part every mask shows (the bottom corners were cut by round masks at full size). The same scale is in the SVGs here (`<g transform>`), so a new run of the generator keeps it; the legacy PNGs (Android 7 only) still have the old size until it is run again.
 
 - The **themed** icon (Android 13 and later, when the person turns on themed icons)
   is the `<monochrome>` layer of the adaptive icon, `drawable/ic_launcher_monochrome.xml`:
