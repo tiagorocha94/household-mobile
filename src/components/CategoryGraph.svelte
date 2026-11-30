@@ -10,6 +10,7 @@
   } from '../lib/category-view.ts';
   import { iconColorOn } from '../lib/color.ts';
   import { monthsOfYear, currentMonth, periodLabel } from '../lib/date.ts';
+  import { firstMonth, monthsFrom } from '../lib/series.ts';
   import { categoryLabel, t } from '../lib/i18n/index.ts';
   import { formatCents, formatWholeEuros } from '../lib/money.ts';
   import type { Direction, Movement } from '../lib/types.ts';
@@ -36,7 +37,10 @@
   const direction = $derived<Direction>(picked?.direction ?? 'expense');
   const color = $derived(picked?.color ?? 'var(--muted)');
 
-  const series = $derived(categorySeries(movements, category, monthsOfYear(year)));
+  // The months before the first movement of any category are not shown or averaged.
+  const series = $derived(
+    categorySeries(movements, category, monthsFrom(monthsOfYear(year), firstMonth(movements))),
+  );
   const stats = $derived(categoryStats(series, now));
   const rows = $derived(categoryRows(series, now));
   const layout = $derived(categoryBarLayout(series, stats.averageCents, WIDTH, HEIGHT, MARGIN));

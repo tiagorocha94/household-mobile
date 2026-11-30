@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { CATEGORIES } from './categories.ts';
 import {
   barLayout,
+  firstMonth,
   monthSeries,
+  monthsFrom,
   yearSeries,
   yearsWithData,
   niceMax,
@@ -87,6 +89,29 @@ describe('yearSeries and yearsWithData', () => {
     expect(yearSeries(movements, CATEGORIES, ['2025'])).toEqual([
       { period: '2025', incomeCents: 0, expenseCents: 0, netCents: 0 },
     ]);
+  });
+});
+
+describe('firstMonth and monthsFrom', () => {
+  it('finds the month of the earliest movement', () => {
+    const list = [
+      mv('2026-10-15', 'Salary', 1),
+      mv('2025-12-31', 'Groceries', 1),
+      mv('2026-01-02', 'Salary', 1),
+    ];
+    expect(firstMonth(list)).toBe('2025-12');
+  });
+
+  it('has no first month without movements', () => {
+    expect(firstMonth([])).toBeNull();
+  });
+
+  it('drops the months before the first one and keeps the rest', () => {
+    const months = ['2026-09', '2026-10', '2026-11'];
+    expect(monthsFrom(months, '2026-10')).toEqual(['2026-10', '2026-11']);
+    expect(monthsFrom(months, '2026-09')).toEqual(months);
+    expect(monthsFrom(months, null)).toEqual(months);
+    expect(monthsFrom(months, '2027-01')).toEqual([]);
   });
 });
 

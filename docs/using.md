@@ -47,8 +47,9 @@ the phone and is never sent.
 
 - **Months of a year** or **year by year**: income and expenses, with the balance as
   a third bar that hangs below the line when the period lost money. The monthly view
-  can show a calendar year or the last 12 months. Tapping a month marks it, and
-  "Open month" shows it on the overview.
+  can show a calendar year or the last 12 months. Months before your first movement
+  are not shown or averaged. Tapping a month marks it, and "Open month" shows it on
+  the overview.
 - For a calendar year, the year by category (chart and list) too. Tapping a category
   opens it in the **Category** tab: its amount per month, how each month compares
   with the one before, the total and the average.
