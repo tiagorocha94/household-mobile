@@ -78,4 +78,4 @@ is unchanged: it is the income minus the expenses of the month shown.
 | No balance | A dash when no balance was typed for the person on the server. |
 | Add form | A plain hint under the amount, "In my account after this: …" (not a field): the shown figure plus the movement, or only the change when editing. Not shown without a balance, with Hide amounts on, or before a valid amount is typed. |
 | Amounts | Hidden with **Hide amounts**, like the other amounts on the overview. |
-| Top bar | Every page's top bar (menu or back button, and the title) stays pinned while the page scrolls. |
+| Top bar | Every page's top bar (menu or back button, and the title) stays pinned while the page scrolls, with a thin line and a soft shadow under it so the content passing beneath is told apart from it. |
