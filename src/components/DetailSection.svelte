@@ -48,9 +48,11 @@
   const accounts = $derived<readonly { id: number; name: string }[]>(
     kind === 'savings'
       ? usableAccounts(snapshot.savings, person)
-      : kind === 'investments'
-        ? usableAccounts(snapshot.investments, person)
-        : payableCredits(snapshot.credits),
+      : kind === 'goals'
+        ? usableAccounts(snapshot.goals, person)
+        : kind === 'investments'
+          ? usableAccounts(snapshot.investments, person)
+          : payableCredits(snapshot.credits),
   );
   const choice = $derived(choiceOf(accounts));
   const instruments = $derived<readonly Instrument[]>(
@@ -95,9 +97,11 @@
     t(
       kind === 'savings'
         ? 'detail.savingsAccount'
-        : kind === 'investments'
-          ? 'detail.investmentAccount'
-          : 'detail.credit',
+        : kind === 'goals'
+          ? 'detail.goalAccount'
+          : kind === 'investments'
+            ? 'detail.investmentAccount'
+            : 'detail.credit',
     ),
   );
 

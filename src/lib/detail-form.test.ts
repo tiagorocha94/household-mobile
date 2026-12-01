@@ -46,6 +46,16 @@ describe('buildDetail for savings', () => {
   });
 });
 
+describe('buildDetail for goals', () => {
+  it('keeps nothing until an account is picked, then only the account', () => {
+    expect(buildDetail('goals', emptyDetailFields(), 5000, [])).toEqual({ ok: true, detail: null });
+    expect(buildDetail('goals', fields({ accountId: 4 }), 5000, [])).toEqual({
+      ok: true,
+      detail: { kind: 'goals', accountId: 4 },
+    });
+  });
+});
+
 describe('buildDetail for investments', () => {
   const invest = (lines: Record<number, { amount: string; value: string }>) =>
     fields({ accountId: 7, lines });
@@ -193,6 +203,7 @@ describe('fieldsFromDetail', () => {
   it('keeps a credit and a savings detail through the text and back', () => {
     for (const detail of [
       { kind: 'savings', accountId: 2, valueCents: 150000 },
+      { kind: 'goals', accountId: 6 },
       {
         kind: 'credit',
         creditId: 3,

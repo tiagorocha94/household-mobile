@@ -1,6 +1,6 @@
-// The household's savings accounts, investment accounts and credits as the phone knows them
-// (household-webapp's ADR 021 and 022). The pickers on the movement form list only what the person
-// can use, and a single choice is selected and locked.
+// The household's savings accounts, goal accounts, investment accounts and credits as the phone
+// knows them (household-webapp's ADR 021 and 022). The pickers on the movement form list only what
+// the person can use, and a single choice is selected and locked.
 
 /** A savings account. `owner` is a username; null means it belongs to the household. */
 export interface SavingsAccount {
@@ -12,6 +12,13 @@ export interface SavingsAccount {
   progressPct: number;
   balanceCents: number;
   lastSnapshotMonth: string | null;
+}
+
+/** A goal account, where an expense of the goals role is deposited. `owner` null: the household's. */
+export interface GoalAccount {
+  id: number;
+  name: string;
+  owner: string | null;
 }
 
 /** An instrument held at an investment account, such as one ETF or one fund. */
@@ -69,6 +76,8 @@ export interface AccountsSnapshot {
   /** When it was read, as an ISO time. */
   readAt: string;
   savings: SavingsAccount[];
+  /** Empty when the server does not run goals, or when a snapshot kept before they were read. */
+  goals: GoalAccount[];
   investments: InvestmentAccount[];
   credits: Credit[];
   due: DueCredit[];

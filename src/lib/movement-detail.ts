@@ -1,6 +1,6 @@
-// Where the money of an expense went (household-webapp's ADR 021): a deposit into a savings account,
-// contributions to the instruments of an investment account, or a payment on a credit. Always
-// optional and may be partial; the server decides who can write where.
+// Where the money of an expense went (household-webapp's ADR 021): a deposit into a savings account
+// or a goal account, contributions to the instruments of an investment account, or a payment on a
+// credit. Always optional and may be partial; the server decides who can write where.
 import { CATEGORIES } from './categories.ts';
 import { moduleRuns, type ModuleName } from './server-modules.ts';
 
@@ -21,6 +21,7 @@ export type MovementDetail =
       /** The account's value seen now; null records nothing (never a 0). */
       valueCents: number | null;
     }
+  | { kind: 'goals'; accountId: number }
   | { kind: 'investments'; accountId: number; lines: DetailLine[] }
   | {
       kind: 'credit';
@@ -34,6 +35,7 @@ export type MovementDetail =
 export function detailKindOf(category: string): MovementDetail['kind'] | null {
   const role = CATEGORIES.find((c) => c.name === category)?.role;
   if (role === 'savings') return 'savings';
+  if (role === 'goals') return 'goals';
   if (role === 'investments') return 'investments';
   if (role === 'credits') return 'credit';
   return null;
@@ -41,6 +43,7 @@ export function detailKindOf(category: string): MovementDetail['kind'] | null {
 
 const MODULE_OF_KIND: Record<MovementDetail['kind'], ModuleName> = {
   savings: 'savings',
+  goals: 'goals',
   investments: 'investments',
   credit: 'credits',
 };
@@ -83,6 +86,7 @@ export function detailState(
   if (detail === null || detail.kind !== kind) return 'missing';
   switch (detail.kind) {
     case 'savings':
+    case 'goals':
       return 'complete';
     case 'investments': {
       const left = leftToAssign(amountCents, detail.lines);
@@ -106,6 +110,7 @@ export function canSave(state: DetailState): boolean {
 /** A detail as the sync endpoint takes it (`detail` of an upsert). */
 export type WireDetail =
   | { savings: { accountId: number; valueCents?: number } }
+  | { goals: { accountId: number } }
   | {
       investments: {
         entityId: number;
@@ -130,6 +135,8 @@ export function toWireDetail(detail: MovementDetail): WireDetail {
           ...(detail.valueCents === null ? {} : { valueCents: detail.valueCents }),
         },
       };
+    case 'goals':
+      return { goals: { accountId: detail.accountId } };
     case 'investments':
       return {
         investments: {
@@ -174,6 +181,7 @@ export function parseDetail(v: unknown): MovementDetail | null {
       ? { kind: 'savings', accountId: v.accountId, valueCents: value }
       : null;
   }
+  if (v.kind === 'goals') return id(v.accountId) ? { kind: 'goals', accountId: v.accountId } : null;
   if (v.kind === 'investments') {
     if (!id(v.accountId) || !Array.isArray(v.lines)) return null;
     const lines: DetailLine[] = [];

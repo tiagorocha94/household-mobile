@@ -24,7 +24,7 @@ the Accounts pages use the later reads from ADR 022.
 |-------|----------|
 | Scope | Household totals and graphs; no movement lists. |
 | When | When Goals opens and when Refresh is pressed; never on a timer or in the background. |
-| Offline | Show the cached answer and its age, then refresh. Keep it on failure and clear it on disconnect. The phone never writes goals. |
+| Offline | Show the cached answer and its age, then refresh. Keep it on failure and clear it on disconnect. The phone never writes goals or their allocations; the only thing it sends for them is the goal account an Objectives expense was deposited into (see `cashflow.md`). |
 | Network | Only `src/lib/sync/client.ts` calls the server. |
 | Pace | The phone compares the allocation with an even plan over the goal's months. |
 | Balance | A goal is a virtual account that is spent down. The phone shows its balance (allocated minus spent, with what was released or covered at closing), green or red by sign; a completed goal shows the closing balance the server derived. It warns, and only warns, when the spending is over the target. The phone never completes a goal. |

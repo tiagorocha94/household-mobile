@@ -16,7 +16,7 @@ export interface LineFields {
 
 /** Everything typed in the section. Which of it counts depends on the category's kind of detail. */
 export interface DetailFields {
-  /** The savings account, investment account or credit picked; null when none is. */
+  /** The savings, goal or investment account, or the credit, picked; null when none is. */
   accountId: number | null;
   /** Savings: the account's value now. */
   value: string;
@@ -53,6 +53,7 @@ export function fieldsFromDetail(detail: MovementDetail | null | undefined): Det
   if (detail.kind === 'savings') {
     return { ...fields, accountId: detail.accountId, value: money(detail.valueCents) };
   }
+  if (detail.kind === 'goals') return { ...fields, accountId: detail.accountId };
   if (detail.kind === 'investments') {
     const lines: Record<number, LineFields> = {};
     for (const l of detail.lines) {
@@ -126,6 +127,8 @@ export function buildDetail(
     if ('error' in value) return { ok: false, errors: { value: value.error } };
     return { ok: true, detail: { kind, accountId: fields.accountId, valueCents: value.cents } };
   }
+
+  if (kind === 'goals') return { ok: true, detail: { kind, accountId: fields.accountId } };
 
   if (kind === 'investments') {
     const errors: DetailErrors = {};

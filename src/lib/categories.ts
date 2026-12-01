@@ -16,9 +16,10 @@ export interface Category extends CategoryRef {
   color: string;
   /**
    * Where the money of an expense in this category goes, as in the server's `role` column:
-   * savings, investments or credits. Goals take no detail from the phone, so they have none.
+   * savings, investments, goals or credits. For goals the detail is the goal account the money was
+   * deposited into (no goal is chosen: allocations follow the schedule on the server).
    */
-  role?: 'savings' | 'investments' | 'credits';
+  role?: 'savings' | 'investments' | 'goals' | 'credits';
   /** Monthly limit in cents, set per phone (see category-prefs.ts); not in the fixed list. */
   monthlyLimitCents?: number;
   /** Per phone: false hides it from the add form and its limit. Missing means on. */
@@ -43,7 +44,7 @@ export const CATEGORIES: readonly Category[] = [
     color: '#0D9488',
     role: 'investments',
   },
-  { name: 'Objectives', direction: 'expense', icon: 'target', color: '#A855F7' },
+  { name: 'Objectives', direction: 'expense', icon: 'target', color: '#A855F7', role: 'goals' },
   { name: 'Savings', direction: 'expense', icon: 'piggy-bank', color: '#06B6D4', role: 'savings' },
   { name: 'Leisure', direction: 'expense', icon: 'gamepad-2', color: '#D946EF' },
   { name: 'Bank Fees', direction: 'expense', icon: 'landmark', color: '#78716C' },

@@ -37,6 +37,8 @@ interface MockGoal {
 interface MockGoalAccount {
   id: number;
   name: string;
+  /** Username of the owner; none (or null) means the household's. */
+  owner?: string | null;
   freeCents: number;
   goals: MockGoal[];
 }
@@ -207,6 +209,7 @@ export class MockServer {
     const asAccount = (a: MockGoalAccount) => ({
       id: a.id,
       name: a.name,
+      owner: a.owner ?? null,
       monthlyDepositCents: 100000,
     });
     const asGoal = (a: MockGoalAccount, g: MockGoal) => ({

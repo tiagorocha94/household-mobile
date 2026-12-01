@@ -4,28 +4,31 @@ Part of the [design decisions](../design.md): the overview, hiding amounts, the 
 
 ## Where the money went
 
-An expense in a category with a role on the server (Savings, Investments, Mortgage) can say where
-it went: a deposit into a savings account, the instruments an investment went into, or a payment on
-a credit (household-webapp's ADR 021 and 022). It is always optional and may be partial: an
+An expense in a category with a role on the server (Savings, Objectives, Investments, Mortgage) can
+say where it went: a deposit into a savings account, a deposit into a goal account, the
+instruments an investment went into, or a payment on a credit (household-webapp's ADR 021 and
+022). It is always optional and may be partial: an
 investment split that adds up to less than the expense is saved and kept, and only more than the
 expense is refused. The detail is stored with the movement (`detail`, JSON) and goes in the same
 sync request, so it reaches the server together with the movement; an edit sends the whole detail
 again, and a movement without one sends none, which leaves what the server has.
 
 The phone reads the accounts to pick from (`accounts-load.ts`) and lists only what the person can
-use: their own and the household's. When only one option is left it is selected and the input is
+use: their own and the household's (an account with no owner). Goal accounts have an owner
+like savings accounts do; a server from before that says none, so they all count as the household's. When only one option is left it is selected and the input is
 disabled (`accounts.ts`, `choiceOf`). The server has the final say on who can write where.
 
 The movement form shows a "Where did it go? (optional)" section under the note when the category
 has a role and the phone is connected (`DetailSection.svelte`, `detail-form.ts`). Savings take an
-account and an optional "Balance now"; investments take one amount per instrument (an account with
+account and an optional "Balance now"; Objectives take only the goal account (no goal is chosen:
+the server's allocations follow the schedule, and its Home still compares the month's totals); investments take one amount per instrument (an account with
 one instrument follows the expense's amount until another is typed), an optional "Value now" for
 each instrument that got money, and a tally "Assigned X of Y"; a credit takes the principal and the
 interest, and either one alone leaves the rest of the expense to the other. Saving is blocked only
 for what the server would refuse. Changing to a category of another kind drops what was typed.
 
 A movement in such a category is tagged "Details missing" on the movements list (only when the phone
-is connected) until all of it is said: a savings account, a credit payment whose parts add up, an
+is connected) until all of it is said: a savings or goal account, a credit payment whose parts add up, an
 investment split that adds up to the expense. The Overview tells which credits have no regular
 payment recorded for this month, from the accounts last read (`CreditDueNotice.svelte`).
 
