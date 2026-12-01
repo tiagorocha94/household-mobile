@@ -5,6 +5,7 @@ import type {
   AccountsSnapshot,
   Credit,
   DueCredit,
+  GoalAccount,
   InvestmentAccount,
   SavingsAccount,
 } from './accounts.ts';
@@ -12,6 +13,7 @@ import {
   parseAccountsSnapshot,
   parseCredits,
   parseDueCredits,
+  parseGoalAccounts,
   parseInstruments,
   parseInvestmentAccounts,
   parseSavingsAccounts,
@@ -25,9 +27,9 @@ import type { Storage } from './storage/types.ts';
 export type AccountsLoad = { kind: 'ok'; snapshot: AccountsSnapshot } | CallFailure;
 
 /**
- * Reads every savings account, investment account with its instruments, credit and the credits
- * due, for the modules the server runs (the others are empty). All or nothing: the first call that fails is the answer, so the saved snapshot is never
- * half new and half old.
+ * Reads every savings account, goal account, investment account with its instruments, credit and the
+ * credits due, for the modules the server runs (the others are empty). All or nothing: the first call
+ * that fails is the answer, so the saved snapshot is never half new and half old.
  */
 export async function readAccounts(
   reader: ReadTransport,
@@ -44,6 +46,15 @@ export async function readAccounts(
     const parsed = parseSavingsAccounts(answer.body);
     if (!parsed) return bad('savings');
     savings = parsed;
+  }
+
+  let goals: GoalAccount[] = [];
+  if (moduleRuns('goals')) {
+    const answer = await get('/api/v1/goals/accounts');
+    if (answer.kind !== 'ok') return answer;
+    const parsed = parseGoalAccounts(answer.body);
+    if (!parsed) return bad('goals');
+    goals = parsed;
   }
 
   const investments: InvestmentAccount[] = [];
@@ -79,7 +90,7 @@ export async function readAccounts(
 
   return {
     kind: 'ok',
-    snapshot: { readAt: now().toISOString(), savings, investments, credits, due },
+    snapshot: { readAt: now().toISOString(), savings, goals, investments, credits, due },
   };
 }
 

@@ -324,6 +324,7 @@ export const en = {
   'detail.title': 'Where did it go? (optional)',
   'detail.help': 'Whatever is known can be kept; the rest can be added later.',
   'detail.savingsAccount': 'Savings account',
+  'detail.goalAccount': 'Goal account',
   'detail.investmentAccount': 'Investment account',
   'detail.credit': 'Credit',
   'detail.choose': 'Choose…',

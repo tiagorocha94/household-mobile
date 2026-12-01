@@ -23,6 +23,7 @@ const savings = {
   balanceCents: 5000,
   lastSnapshotMonth: '2026-10',
 };
+const goalAccount = { id: 2, name: 'Household goals', owner: null, monthlyDepositCents: 20000 };
 const entity = (id: number, user: string | null) => ({
   id,
   name: `Account ${id}`,
@@ -60,6 +61,7 @@ const due = {
 function answers(overrides: Record<string, ReadResult> = {}) {
   const table: Record<string, ReadResult> = {
     '/api/v1/savings/accounts': { kind: 'ok', body: [savings] },
+    '/api/v1/goals/accounts': { kind: 'ok', body: [goalAccount] },
     '/api/v1/investments/entities': { kind: 'ok', body: [entity(2, 'alice'), entity(4, null)] },
     '/api/v1/investments/entities/2/instruments': { kind: 'ok', body: [instrument] },
     '/api/v1/investments/entities/4/instruments': { kind: 'ok', body: [] },
@@ -84,6 +86,7 @@ describe('readAccounts', () => {
     const { snapshot } = result;
     expect(snapshot.readAt).toBe('2026-11-08T12:00:00.000Z');
     expect(snapshot.savings).toEqual([savings]);
+    expect(snapshot.goals).toEqual([{ id: 2, name: 'Household goals', owner: null }]);
     expect(snapshot.investments.map((a) => [a.id, a.owner, a.instruments.length])).toEqual([
       [2, 'alice', 1],
       [4, null, 0],
@@ -99,6 +102,18 @@ describe('readAccounts', () => {
         interestCents: 1000,
       },
     ]);
+  });
+
+  it("takes a goal account of a server that does not say the owner as the household's", async () => {
+    const reader = answers({
+      '/api/v1/goals/accounts': {
+        kind: 'ok',
+        body: [{ id: 2, name: 'Old', monthlyDepositCents: 0 }],
+      },
+    });
+    const result = await readAccounts(reader, config, now);
+    if (result.kind !== 'ok') throw new Error(result.kind);
+    expect(result.snapshot.goals).toEqual([{ id: 2, name: 'Old', owner: null }]);
   });
 
   it('gives the first failure and nothing else', async () => {
@@ -144,6 +159,15 @@ describe('the kept snapshot', () => {
     expect(await loadAccountsCache(storage)).toBeNull();
     await storage.setSetting('accounts.cache', JSON.stringify({ readAt: 'nope', savings: [] }));
     expect(await loadAccountsCache(storage)).toBeNull();
+  });
+
+  it('reads a snapshot kept before goal accounts were read, with none', async () => {
+    const storage = new MemoryStorage();
+    const result = await readAccounts(answers(), config, now);
+    if (result.kind !== 'ok') throw new Error(result.kind);
+    const { goals: _goals, ...old } = result.snapshot;
+    await storage.setSetting('accounts.cache', JSON.stringify(old));
+    expect(await loadAccountsCache(storage)).toEqual({ ...old, goals: [] });
   });
 });
 

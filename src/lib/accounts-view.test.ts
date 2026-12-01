@@ -70,6 +70,7 @@ describe('totalsOf and dueMonthOf', () => {
         lastSnapshotMonth: null,
       },
     ],
+    goals: [],
     investments: [account([]), { ...account([]), id: 2, currentValueCents: 700 }],
     credits: [credit(1, 'active', 9000), credit(2, 'paid_off', 0), credit(3, 'active', 1000)],
     due: [

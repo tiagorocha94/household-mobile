@@ -31,7 +31,7 @@ Where the two meet:
 - **Enrolment:** `household-app device add <user> <name>` prints a one-time
   code. The server gives the username, which becomes the person's name in the app.
 - **Reads from the server:** goals, budget by group, own account balance,
-  savings, investments and credits. Allowed paths are in `READ_PREFIXES`
+  savings, investments and credits (goal accounts too, for the Objectives detail). Allowed paths are in `READ_PREFIXES`
   (`src/lib/sync/transport.ts`). Decisions are in the server's ADRs 011, 012,
   015, 018, 019, 021 and 022.
 - **Shared identifiers:** category names must match the server's

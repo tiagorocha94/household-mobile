@@ -16,6 +16,12 @@ async function connect(page: Page): Promise<void> {
   await expect(page.getByText('Total saved')).toBeVisible();
 }
 
+/** Opens the Savings page again, which reads the accounts from the server again. */
+async function readAccountsAgain(page: Page): Promise<void> {
+  await menuTo(page, 'Savings');
+  await expect(page.getByText('Total saved')).toBeVisible();
+}
+
 async function startExpense(page: Page, category: string, amount: string): Promise<void> {
   await menuTo(page, 'Overview');
   await page.getByRole('button', { name: 'Add expense' }).click();
@@ -109,6 +115,44 @@ test.describe('where an expense went', () => {
     expect([...server.movements.values()][0].detail).toEqual({
       savings: { accountId: 1, valueCents: 320000 },
     });
+  });
+
+  test('an objectives expense is deposited into a goal account the person can use', async ({
+    page,
+  }) => {
+    server.goals = [
+      // Written differently from the username the phone was enrolled with: still the person's own.
+      { id: 21, name: 'Alice goals', owner: 'Alice', freeCents: 0, goals: [] },
+      { id: 22, name: 'Bob goals', owner: 'bob', freeCents: 0, goals: [] },
+      { id: 23, name: 'Household goals', freeCents: 0, goals: [] },
+    ];
+    await readAccountsAgain(page);
+    await startExpense(page, 'Objectives', '120');
+    const account = page.getByLabel('Goal account');
+    await expect(account.getByRole('option', { name: 'Alice goals' })).toHaveCount(1);
+    await expect(account.getByRole('option', { name: 'Household goals' })).toHaveCount(1);
+    await expect(account.getByRole('option', { name: 'Bob goals' })).toHaveCount(0);
+
+    await account.selectOption({ label: 'Household goals' });
+    await page.getByRole('button', { name: 'Save' }).click();
+
+    await expect.poll(() => server.movements.size).toBe(1);
+    expect([...server.movements.values()][0].detail).toEqual({ goals: { accountId: 23 } });
+  });
+
+  test('a single goal account is selected for the person and locked', async ({ page }) => {
+    server.goals = [
+      { id: 22, name: 'Bob goals', owner: 'bob', freeCents: 0, goals: [] },
+      { id: 23, name: 'Household goals', freeCents: 0, goals: [] },
+    ];
+    await readAccountsAgain(page);
+    await startExpense(page, 'Objectives', '75');
+    await expect(page.getByLabel('Goal account')).toBeDisabled();
+    await expect(page.getByText('The only one you can use, selected for you.')).toBeVisible();
+    await page.getByRole('button', { name: 'Save' }).click();
+
+    await expect.poll(() => server.movements.size).toBe(1);
+    expect([...server.movements.values()][0].detail).toEqual({ goals: { accountId: 23 } });
   });
 
   test('a savings expense with no account picked is kept without a detail', async ({ page }) => {

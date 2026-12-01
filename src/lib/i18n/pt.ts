@@ -328,6 +328,7 @@ export const pt: Record<MessageKey, string> = {
   'detail.title': 'Para onde foi? (opcional)',
   'detail.help': 'O que se souber pode ficar guardado; o resto pode juntar-se depois.',
   'detail.savingsAccount': 'Conta poupança',
+  'detail.goalAccount': 'Conta de objetivos',
   'detail.investmentAccount': 'Conta de investimento',
   'detail.credit': 'Crédito',
   'detail.choose': 'Escolher…',

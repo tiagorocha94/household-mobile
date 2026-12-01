@@ -5,6 +5,7 @@ import type {
   AccountsSnapshot,
   Credit,
   DueCredit,
+  GoalAccount,
   Instrument,
   InvestmentAccount,
   SavingsAccount,
@@ -56,6 +57,19 @@ function savingsAccount(v: unknown): SavingsAccount | null {
 /** The answer of `GET /savings/accounts`. */
 export function parseSavingsAccounts(v: unknown): SavingsAccount[] | null {
   return many(v, savingsAccount);
+}
+
+function goalAccount(v: unknown): GoalAccount | null {
+  // A server from before goal accounts had an owner says none: they all belong to the household.
+  if (!isObj(v) || !int(v.id) || !text(v.name) || !(v.owner === undefined || textOrNull(v.owner))) {
+    return null;
+  }
+  return { id: v.id, name: v.name, owner: v.owner ?? null };
+}
+
+/** The answer of `GET /goals/accounts`. */
+export function parseGoalAccounts(v: unknown): GoalAccount[] | null {
+  return many(v, goalAccount);
 }
 
 function instrument(v: unknown): Instrument | null {
@@ -169,6 +183,8 @@ export function parseDueCredits(v: unknown): DueCredit[] | null {
 export function parseAccountsSnapshot(v: unknown): AccountsSnapshot | null {
   if (!isObj(v) || !text(v.readAt) || Number.isNaN(Date.parse(v.readAt))) return null;
   const savings = parseSavingsAccounts(v.savings);
+  // A snapshot kept before goal accounts were read has none.
+  const goals = v.goals === undefined ? [] : parseGoalAccounts(v.goals);
   const credits = parseCredits(v.credits);
   const due = parseDueCredits(v.due);
   const investments = many(v.investments, (item): InvestmentAccount | null => {
@@ -178,6 +194,6 @@ export function parseAccountsSnapshot(v: unknown): AccountsSnapshot | null {
     if (!head || !instruments) return null;
     return { ...head[0], instruments };
   });
-  if (!savings || !credits || !due || !investments) return null;
-  return { readAt: v.readAt, savings, investments, credits, due };
+  if (!savings || !goals || !credits || !due || !investments) return null;
+  return { readAt: v.readAt, savings, goals, investments, credits, due };
 }

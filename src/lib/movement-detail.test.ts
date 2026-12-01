@@ -25,12 +25,12 @@ const invest = (...lines: DetailLine[]): MovementDetail => ({
 describe('detailKindOf', () => {
   it('follows the role of the category', () => {
     expect(detailKindOf('Savings')).toBe('savings');
+    expect(detailKindOf('Objectives')).toBe('goals');
     expect(detailKindOf('Investments')).toBe('investments');
     expect(detailKindOf('Mortgage')).toBe('credit');
   });
 
-  it('is null for goals, other categories and unknown names', () => {
-    expect(detailKindOf('Objectives')).toBeNull();
+  it('is null for other categories and unknown names', () => {
     expect(detailKindOf('Groceries')).toBeNull();
     expect(detailKindOf('Nothing')).toBeNull();
   });
@@ -52,6 +52,14 @@ describe('detailState', () => {
     expect(detailState('Savings', 5000, { kind: 'savings', accountId: 1, valueCents: null })).toBe(
       'complete',
     );
+  });
+
+  it('treats a goal account as all there is to say, and misses it without one', () => {
+    expect(detailState('Objectives', 5000, { kind: 'goals', accountId: 1 })).toBe('complete');
+    expect(detailState('Objectives', 5000, null)).toBe('missing');
+    expect(
+      detailState('Objectives', 5000, { kind: 'savings', accountId: 1, valueCents: null }),
+    ).toBe('missing');
   });
 
   it('keeps a split that is not finished as missing, and can still save it', () => {
@@ -113,6 +121,10 @@ describe('toWireDetail', () => {
     });
   });
 
+  it('writes a goal deposit as the account alone', () => {
+    expect(toWireDetail({ kind: 'goals', accountId: 4 })).toEqual({ goals: { accountId: 4 } });
+  });
+
   it('writes a savings deposit and a credit payment', () => {
     expect(toWireDetail({ kind: 'savings', accountId: 1, valueCents: null })).toEqual({
       savings: { accountId: 1 },
@@ -139,6 +151,7 @@ describe('parseDetail', () => {
     for (const detail of [
       { kind: 'savings', accountId: 1, valueCents: null },
       { kind: 'savings', accountId: 1, valueCents: 520000 },
+      { kind: 'goals', accountId: 4 },
       invest(line(1, 100), line(2, 200, 5000)),
       { kind: 'credit', creditId: 3, principalCents: 1, interestCents: 0, extraordinary: false },
     ] as MovementDetail[]) {
@@ -153,6 +166,8 @@ describe('parseDetail', () => {
       { kind: 'other' },
       { kind: 'savings', accountId: 0 },
       { kind: 'savings', accountId: 1.5 },
+      { kind: 'goals', accountId: 0 },
+      { kind: 'goals' },
       {
         kind: 'investments',
         accountId: 2,
@@ -197,6 +212,7 @@ describe('when the server does not run the module of a detail', () => {
   it('does not ask for a detail, so nothing is missing', () => {
     setServerModules(['cashflow']);
     expect(detailState('Investments', 30000, null)).toBe('none');
+    expect(detailState('Objectives', 30000, null)).toBe('none');
   });
 
   it('still offers the details of the modules that run', () => {
