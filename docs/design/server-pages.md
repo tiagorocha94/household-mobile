@@ -7,9 +7,13 @@ Part of the [design decisions](../design.md): accounts, goals, budget and the ac
 The menu has an Accounts group (Savings, Investments, Credits) between Cashflow and Plans. Like
 Plans it shows only while the phone is connected, because the pages read the server
 (`accounts-load.ts`) and keep the last answer, with the time it was read. They are read-only:
-what goes into an account is added from the expense form. Everyone sees every account, with whose
-it is (yours, the household's or another person's name); only your own and the household's can be
-picked on the form. The records are kept by month, so the pages show months, never days. Credits
+what goes into an account is added from the expense form. Everyone sees every account. Savings and
+Investments group them by owner: Mine and Household open, each other person's accounts in a group
+of their own, closed until opened; a group with no accounts is not shown (`groupByOwnership`). Each
+group header sums up its accounts: Investments show what was added, the value and the return
+((value − added) / added); Savings show the balance (there is no deposited total to compare
+with). An investment account lists its instruments in aligned columns: added, value and return.
+Only your own and the household's accounts can be picked on the form. The records are kept by month, so the pages show months, never days. Credits
 show the part paid, the expected day of the month, and "not recorded" for the credits whose
 payment of this month is still missing (`/credits/due`).
 

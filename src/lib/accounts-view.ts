@@ -43,3 +43,60 @@ export function totalsOf(snapshot: AccountsSnapshot): AccountTotals {
 export function dueMonthOf(credit: Credit, snapshot: AccountsSnapshot): string | null {
   return snapshot.due.find((d) => d.id === credit.id)?.month ?? null;
 }
+
+/** The accounts of one kind of owner: the person's own, the household's, or one other person's. */
+export interface AccountGroup<T> {
+  /** `yours`, `household`, or `other:<owner>` (lower case), stable across reads. */
+  key: string;
+  ownership: Ownership;
+  /** The owner's name for another person's group; null for the other two. */
+  owner: string | null;
+  items: T[];
+}
+
+/**
+ * Groups accounts by owner: the person's own first, then the household's, then each other
+ * person (by name). A group with no accounts is never returned.
+ */
+export function groupByOwnership<T extends { owner: string | null }>(
+  accounts: T[],
+  person: string | null,
+): AccountGroup<T>[] {
+  const groups = new Map<string, AccountGroup<T>>();
+  for (const item of accounts) {
+    const ownership = ownershipOf(item.owner, person);
+    const owner = ownership === 'other' ? (item.owner ?? '').trim() : null;
+    const key = ownership === 'other' ? `other:${(owner ?? '').toLowerCase()}` : ownership;
+    const group = groups.get(key) ?? { key, ownership, owner, items: [] };
+    group.items.push(item);
+    groups.set(key, group);
+  }
+  const rank = (g: AccountGroup<T>) =>
+    g.ownership === 'yours' ? 0 : g.ownership === 'household' ? 1 : 2;
+  return [...groups.values()].sort(
+    (a, b) => rank(a) - rank(b) || (a.owner ?? '').localeCompare(b.owner ?? ''),
+  );
+}
+
+/** What was put into an investment account: the sum over its instruments. */
+export function addedOf(account: InvestmentAccount): number {
+  return account.instruments.reduce((sum, i) => sum + i.allocatedCents, 0);
+}
+
+/** The return as a percent with one decimal ((value − added) / added), or null without money added. */
+export function returnPctOf(addedCents: number, valueCents: number): number | null {
+  if (addedCents <= 0) return null;
+  return Math.round(((valueCents - addedCents) / addedCents) * 1000) / 10;
+}
+
+export interface InvestmentSummary {
+  addedCents: number;
+  valueCents: number;
+  returnPct: number | null;
+}
+
+export function summaryOf(accounts: InvestmentAccount[]): InvestmentSummary {
+  const addedCents = accounts.reduce((sum, a) => sum + addedOf(a), 0);
+  const valueCents = accounts.reduce((sum, a) => sum + a.currentValueCents, 0);
+  return { addedCents, valueCents, returnPct: returnPctOf(addedCents, valueCents) };
+}

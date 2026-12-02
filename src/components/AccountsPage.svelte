@@ -3,7 +3,15 @@
   import { onMount } from 'svelte';
   import type { AccountsSnapshot } from '../lib/accounts.ts';
   import { loadAccountsCache, readAccounts, saveAccountsCache } from '../lib/accounts-load.ts';
-  import { dueMonthOf, ownershipOf, totalsOf, valueMonthOf } from '../lib/accounts-view.ts';
+  import {
+    dueMonthOf,
+    groupByOwnership,
+    returnPctOf,
+    summaryOf,
+    totalsOf,
+    valueMonthOf,
+    type AccountGroup,
+  } from '../lib/accounts-view.ts';
   import { currentMonth, formatMonth } from '../lib/date.ts';
   import { readStamp } from '../lib/goals-text.ts';
   import { t } from '../lib/i18n/index.ts';
@@ -76,11 +84,24 @@
       failed: t('accounts.failed'),
     });
 
-  function whose(owner: string | null): string {
-    const o = ownershipOf(owner, person);
-    if (o === 'yours') return t('accounts.yours');
-    return o === 'household' ? t('accounts.household') : (owner ?? '');
+  function groupTitle(group: AccountGroup<unknown>): string {
+    if (group.ownership === 'yours') return t('accounts.mine');
+    if (group.ownership === 'household') return t('accounts.household');
+    return t('accounts.ownersGroup', { name: group.owner ?? '' });
   }
+
+  /** `+14,0 %`, `-3,0 %`, or a dash when nothing was added. */
+  function returnText(pct: number | null): string {
+    if (pct === null) return '—';
+    const text = pct.toLocaleString('pt-PT', {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+      signDisplay: 'exceptZero',
+    });
+    return `${text} %`;
+  }
+
+  const returnClass = (pct: number | null) => (pct === null ? '' : pct < 0 ? 'loss' : 'gain');
 
   function valueText(month: string | null): string {
     return month ? t('accounts.valueIn', { month: formatMonth(month) }) : t('accounts.noValue');
@@ -131,68 +152,118 @@
           icon={menuIcon('savings')}
           title={t('accounts.none')}
         />{/if}
-      <ul class="cards">
-        {#each snapshot.savings as account (account.id)}
-          <li>
-            <div class="line">
-              <strong>{account.name}</strong>
-              <strong>{formatCents(account.balanceCents)}</strong>
-            </div>
-            <p class="muted sub">
-              {whose(account.owner)} · {valueText(account.lastSnapshotMonth)}
-              {#if account.targetCents !== null}
-                · {t('accounts.targetOf', {
-                  target: formatWholeEuros(account.targetCents),
-                  pct: account.progressPct,
-                })}
-              {/if}
-            </p>
-            {#if account.targetCents !== null}
-              <div
-                class="bar"
-                role="progressbar"
-                aria-label={account.name}
-                aria-valuenow={account.progressPct}
-                aria-valuemin="0"
-                aria-valuemax="100"
-              >
-                <div class="fill" style:width="{Math.min(account.progressPct, 100)}%"></div>
-              </div>
-            {/if}
-          </li>
-        {/each}
-      </ul>
+      {#each groupByOwnership(snapshot.savings, person) as group (group.key)}
+        {@const balance = group.items.reduce((sum, a) => sum + a.balanceCents, 0)}
+        <details class="group" open={group.ownership !== 'other'}>
+          <summary>
+            <span class="group-head">
+              <strong>{groupTitle(group)}</strong>
+              <span class="chev" aria-hidden="true"></span>
+            </span>
+            <span class="stats one">
+              <span class="stat">
+                <span class="muted">{t('accounts.balance')}</span>
+                <strong>{formatCents(balance)}</strong>
+              </span>
+            </span>
+          </summary>
+          <ul class="cards">
+            {#each group.items as account (account.id)}
+              <li>
+                <div class="line">
+                  <strong>{account.name}</strong>
+                  <strong>{formatCents(account.balanceCents)}</strong>
+                </div>
+                <p class="muted sub">
+                  {valueText(account.lastSnapshotMonth)}
+                  {#if account.targetCents !== null}
+                    · {t('accounts.targetOf', {
+                      target: formatWholeEuros(account.targetCents),
+                      pct: account.progressPct,
+                    })}
+                  {/if}
+                </p>
+                {#if account.targetCents !== null}
+                  <div
+                    class="bar"
+                    role="progressbar"
+                    aria-label={account.name}
+                    aria-valuenow={account.progressPct}
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                  >
+                    <div class="fill" style:width="{Math.min(account.progressPct, 100)}%"></div>
+                  </div>
+                {/if}
+              </li>
+            {/each}
+          </ul>
+        </details>
+      {/each}
     {:else if kind === 'investments'}
       {#if snapshot.investments.length === 0}<EmptyState
           icon={menuIcon('investments')}
           title={t('accounts.none')}
         />{/if}
-      <ul class="cards">
-        {#each snapshot.investments as account (account.id)}
-          <li>
-            <div class="line">
-              <strong>{account.name}</strong>
-              <strong>{formatCents(account.currentValueCents)}</strong>
-            </div>
-            <p class="muted sub">{whose(account.owner)} · {valueText(valueMonthOf(account))}</p>
-            <ul class="rows">
-              {#each account.instruments as instrument (instrument.id)}
-                <li>
-                  <div class="line">
-                    <span>{instrument.name}</span>
-                    <span>{formatCents(instrument.currentValueCents)}</span>
-                  </div>
-                  <p class="muted sub">
-                    {t('accounts.added', { amount: formatCents(instrument.allocatedCents) })} · {valueText(
-                      instrument.lastSnapshotMonth,
-                    )}
-                  </p>
-                </li>
-              {/each}
-            </ul>
-          </li>
-        {/each}
-      </ul>
+      {#each groupByOwnership(snapshot.investments, person) as group (group.key)}
+        {@const sum = summaryOf(group.items)}
+        <details class="group" open={group.ownership !== 'other'}>
+          <summary>
+            <span class="group-head">
+              <strong>{groupTitle(group)}</strong>
+              <span class="chev" aria-hidden="true"></span>
+            </span>
+            <span class="stats">
+              <span class="stat">
+                <span class="muted">{t('accounts.addedShort')}</span>
+                <strong>{formatCents(sum.addedCents)}</strong>
+              </span>
+              <span class="stat">
+                <span class="muted">{t('accounts.valueShort')}</span>
+                <strong>{formatCents(sum.valueCents)}</strong>
+              </span>
+              <span class="stat">
+                <span class="muted">{t('accounts.returnShort')}</span>
+                <strong class={returnClass(sum.returnPct)}>{returnText(sum.returnPct)}</strong>
+              </span>
+            </span>
+          </summary>
+          <ul class="cards">
+            {#each group.items as account (account.id)}
+              <li>
+                <div class="line">
+                  <strong>{account.name}</strong>
+                  <span class="muted sub-inline">{valueText(valueMonthOf(account))}</span>
+                </div>
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t('accounts.instrument')}</th>
+                      <th scope="col">{t('accounts.addedShort')}</th>
+                      <th scope="col">{t('accounts.valueShort')}</th>
+                      <th scope="col">%</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {#each account.instruments as instrument (instrument.id)}
+                      {@const pct = returnPctOf(
+                        instrument.allocatedCents,
+                        instrument.currentValueCents,
+                      )}
+                      <tr>
+                        <th scope="row">{instrument.name}</th>
+                        <td>{formatCents(instrument.allocatedCents)}</td>
+                        <td><strong>{formatCents(instrument.currentValueCents)}</strong></td>
+                        <td class={returnClass(pct)}>{returnText(pct)}</td>
+                      </tr>
+                    {/each}
+                  </tbody>
+                </table>
+              </li>
+            {/each}
+          </ul>
+        </details>
+      {/each}
     {:else}
       {#if snapshot.credits.length === 0}<EmptyState
           icon={menuIcon('credits')}
@@ -244,8 +315,7 @@
     font-weight: 600;
     line-height: 1.2;
   }
-  .cards,
-  .rows {
+  .cards {
     list-style: none;
     margin: 0;
     padding: 0;
@@ -256,13 +326,6 @@
   .cards > li {
     padding: var(--space-3) 0;
     border-bottom: 1px solid var(--rule);
-  }
-  .rows {
-    margin-top: var(--space-2);
-    padding-left: var(--space-3);
-  }
-  .rows > li {
-    padding: var(--space-2) 0;
   }
   .line {
     display: flex;
@@ -283,6 +346,90 @@
     height: 100%;
     border-radius: 999px;
     background: var(--accent);
+  }
+  .group {
+    margin-top: var(--space-4);
+    border: 1px solid var(--rule);
+    border-radius: 0.8rem;
+  }
+  .group > summary {
+    display: block;
+    padding: var(--space-3);
+    cursor: pointer;
+    list-style: none;
+  }
+  .group > summary::-webkit-details-marker {
+    display: none;
+  }
+  .group-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .chev {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+  }
+  .group[open] .chev {
+    transform: rotate(-135deg);
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+  .stats.one {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat .muted {
+    font-size: 0.75rem;
+  }
+  .group .cards {
+    margin: 0;
+    padding: 0 var(--space-3);
+    border-top: 1px solid var(--rule);
+  }
+  .group .cards > li:last-child {
+    border-bottom: 0;
+  }
+  .sub-inline {
+    font-size: 0.8rem;
+  }
+  table {
+    width: 100%;
+    margin-top: var(--space-2);
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+  th,
+  td {
+    padding: var(--space-1) 0;
+    text-align: right;
+    font-weight: 400;
+  }
+  th:first-child {
+    text-align: left;
+  }
+  thead th {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .gain {
+    color: var(--in);
+  }
+  .loss {
+    color: var(--out);
   }
   .tag {
     display: inline-block;

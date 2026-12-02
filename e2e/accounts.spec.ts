@@ -114,11 +114,11 @@ test.describe('accounts', () => {
 
     await expect(page.getByText('Total saved')).toBeVisible();
     await expect(page.getByText(/4\s000,00/)).toBeVisible();
-    const rainy = page.getByRole('listitem').filter({ hasText: 'Rainy day' });
-    await expect(rainy.getByText(/Yours/)).toBeVisible();
+    const mine = page.getByRole('group').filter({ hasText: 'Mine' });
+    const rainy = mine.getByRole('listitem').filter({ hasText: 'Rainy day' });
     await expect(rainy.getByText(/64 %/)).toBeVisible();
-    const holidays = page.getByRole('listitem').filter({ hasText: 'Holidays' });
-    await expect(holidays.getByText(/Household/)).toBeVisible();
+    const household = page.getByRole('group').filter({ hasText: 'Household' });
+    const holidays = household.getByRole('listitem').filter({ hasText: 'Holidays' });
     await expect(holidays.getByText(/no value yet/)).toBeVisible();
   });
 
@@ -129,13 +129,16 @@ test.describe('accounts', () => {
     await menuTo(page, 'Investments');
 
     await expect(page.getByText('Total value')).toBeVisible();
-    const account = page.getByRole('listitem').filter({ hasText: 'Trading212' }).first();
-    await expect(account.getByText(/Yours/)).toBeVisible();
-    await expect(account.getByText('VWCE')).toBeVisible();
-    await expect(account.getByText(/Added 4\s000,00/)).toBeVisible();
-    await expect(
-      page.getByRole('listitem').filter({ hasText: 'XTB' }).getByText(/bob/),
-    ).toBeVisible();
+    const mine = page.getByRole('group').filter({ hasText: 'Mine' });
+    await expect(mine).toHaveAttribute('open', '');
+    const account = mine.getByRole('listitem').filter({ hasText: 'Trading212' });
+    await expect(account.getByRole('row', { name: /VWCE/ })).toContainText(/4\s000,00/);
+    // Another person's accounts are in a group of their own, closed until opened.
+    const others = page.getByRole('group').filter({ hasText: /bob/ });
+    await expect(others).not.toHaveAttribute('open', '');
+    await expect(others.getByText('XTB')).toBeHidden();
+    await others.getByText(/bob/).first().click();
+    await expect(others.getByText('XTB')).toBeVisible();
   });
 
   test('show the credits, and the one waiting for this month’s payment', async ({ page }) => {
