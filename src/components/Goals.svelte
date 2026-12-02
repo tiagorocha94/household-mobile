@@ -23,12 +23,15 @@
   import { menuIcon } from '../lib/navigation.ts';
   import type { Storage } from '../lib/storage/types.ts';
   import { createReader } from '../lib/sync/client.ts';
+  import { loadUnsent } from '../lib/unsent-load.ts';
+  import { overlayGoals, type Unsent } from '../lib/unsent-overlay.ts';
   import { createServerRead, failureMessage, type ReadFailure } from '../lib/server-read.ts';
   import GoalsMoney from './GoalsMoney.svelte';
   import GoalsSplit from './GoalsSplit.svelte';
   import EmptyState from './EmptyState.svelte';
   import ReadFreshness from './ReadFreshness.svelte';
   import ReadStatus from './ReadStatus.svelte';
+  import UnsentNote from './UnsentNote.svelte';
   import Tabs from './Tabs.svelte';
   import Icon from './Icon.svelte';
   import ScreenHeader from './ScreenHeader.svelte';
@@ -49,6 +52,7 @@
   const month = currentMonth();
 
   let snapshot = $state<GoalsSnapshot | null>(null);
+  let unsent = $state<Unsent[]>([]);
   let loading = $state(true);
   let failure = $state<ReadFailure | null>(null);
   /** Which account the chips chose; null for all of them. */
@@ -62,6 +66,7 @@
     keep: async (answer) => {
       snapshot = answer;
       await saveGoalsCache(storage, answer);
+      unsent = await loadUnsent(storage);
       onsaved?.();
     },
     onchange: (state) => {
@@ -73,12 +78,16 @@
 
   onMount(() => {
     void (async () => {
-      snapshot = await loadGoalsCache(storage);
+      const [cached, waiting] = await Promise.all([loadGoalsCache(storage), loadUnsent(storage)]);
+      snapshot = cached;
+      unsent = waiting;
       await refresh();
     })();
   });
 
-  const accounts = $derived(snapshot?.accounts ?? []);
+  // What the server said, with the deposits not sent yet added (and the note that says so).
+  const overlaid = $derived(snapshot ? overlayGoals(snapshot, unsent, month) : null);
+  const accounts = $derived(overlaid?.value.accounts ?? []);
   const shown = $derived<AccountData[]>(
     accountId === null ? accounts : accounts.filter((a) => a.account.id === accountId),
   );
@@ -199,6 +208,7 @@
           failure={failure ? failureText(failure) : null}
           onrefresh={refresh}
         />
+        <UnsentNote count={overlaid?.count ?? 0} />
       </section>
 
       {#if !simplified}

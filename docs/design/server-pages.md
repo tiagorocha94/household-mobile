@@ -45,7 +45,22 @@ Recurring, Graphs, Categories: what is added many times a month), then the pages
 show the household's data from the server under a **Plans** heading: Goals and Budget.
 Settings comes last. Plans appear only while the phone is
 connected, and their data is removed on disconnect. Everything on them is read
-from the server; nothing is worked out from this phone's own movements.
+from the server, with one addition: the **new movements still waiting to be sent** are added to the
+figures (`src/lib/unsent-overlay.ts`), so what a person just saved shows even when the server cannot be
+reached, and a note with a clock icon says "Not up to date: includes N entries not sent yet".
+
+| Page | A new movement adds |
+|---|---|
+| Goals | Its deposit to the goal account's money (the goals' own shares follow the schedule and do not change). |
+| Budget | An expense of the shown month to what was spent, in its group when the category is already listed there (otherwise only to the totals); an income to the income, and each group's share follows. |
+| Savings | The deposit to the balance; a balance typed on the form replaces it. |
+| Investments | The amount to each instrument; a value typed on the form replaces its value, otherwise the amount is added to it. |
+| Credits | The principal paid lowers what is still to pay; a payment of the due month removes the "not recorded" tag. |
+
+Only new movements dated up to the current month count; one that cannot be placed (no detail, an
+account not read yet) is not counted. Edits and deletes of movements the server already has are not
+counted, because the phone keeps no old amount. After the next successful reading the page loads the
+unsent movements again, so what was sent stops being added.
 
 The Budget page reads `GET /api/v1/cashflow/budget/{month}`
 ([ADR 015](https://github.com/tiagorocha94/household-webapp/blob/main/docs/decisions/015-devices-read-budget.md)):

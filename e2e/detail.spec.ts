@@ -291,4 +291,19 @@ test.describe('recurring with where it goes', () => {
     await page.getByRole('button', { name: /Savings/ }).click();
     await expect(page.getByLabel('Savings account')).toHaveValue('2');
   });
+
+  test('an expense not sent yet shows in the pages that read from the server, with a note', async ({
+    page,
+  }) => {
+    await startExpense(page, 'Savings', '200');
+    await page.getByLabel('Savings account').selectOption({ label: 'Rainy day' });
+    // The server cannot be reached, so the movement stays unsent.
+    server.mode = 'down';
+    await page.getByRole('button', { name: 'Save' }).click();
+
+    await menuTo(page, 'Savings');
+    await expect(page.getByTestId('unsent-note')).toContainText('includes 1 entry not sent yet');
+    const rainy = page.getByRole('listitem').filter({ hasText: 'Rainy day' });
+    await expect(rainy).toContainText(/200,00/);
+  });
 });

@@ -424,6 +424,8 @@ export const pt: Record<MessageKey, string> = {
   'compare.basis': 'face a {what}',
   'read.retry': 'Tentar de novo',
   'read.refresh': 'Atualizar',
+  'read.unsent.one': 'Desatualizado: inclui 1 registo ainda por enviar.',
+  'read.unsent.many': 'Desatualizado: inclui {n} registos ainda por enviar.',
   'read.updatedToday': 'Atualizado hoje às {time} · do servidor',
   'read.updatedOn': 'Atualizado a {date} às {time} · do servidor',
   'read.updating': 'a atualizar…',

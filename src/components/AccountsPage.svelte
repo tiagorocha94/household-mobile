@@ -19,11 +19,14 @@
   import { menuIcon } from '../lib/navigation.ts';
   import type { Storage } from '../lib/storage/types.ts';
   import { createReader } from '../lib/sync/client.ts';
+  import { loadUnsent } from '../lib/unsent-load.ts';
+  import { overlayAccounts, type Unsent } from '../lib/unsent-overlay.ts';
   import { createServerRead, failureMessage, type ReadFailure } from '../lib/server-read.ts';
   import Icon from './Icon.svelte';
   import EmptyState from './EmptyState.svelte';
   import ReadFreshness from './ReadFreshness.svelte';
   import ReadStatus from './ReadStatus.svelte';
+  import UnsentNote from './UnsentNote.svelte';
   import ScreenHeader from './ScreenHeader.svelte';
 
   interface Props {
@@ -40,6 +43,7 @@
   const reader = createReader();
 
   let snapshot = $state<AccountsSnapshot | null>(null);
+  let unsent = $state<Unsent[]>([]);
   let loading = $state(true);
   let failure = $state<ReadFailure | null>(null);
 
@@ -49,6 +53,7 @@
     keep: async (answer) => {
       snapshot = answer;
       await saveAccountsCache(storage, answer);
+      unsent = await loadUnsent(storage);
     },
     onchange: (state) => {
       loading = state.loading;
@@ -59,12 +64,20 @@
 
   onMount(() => {
     void (async () => {
-      snapshot = await loadAccountsCache(storage);
+      const [cached, waiting] = await Promise.all([
+        loadAccountsCache(storage),
+        loadUnsent(storage),
+      ]);
+      snapshot = cached;
+      unsent = waiting;
       await refresh();
     })();
   });
 
-  const totals = $derived(snapshot ? totalsOf(snapshot) : null);
+  // What the server said, with the new movements not sent yet added (and the note that says so).
+  const overlaid = $derived(snapshot ? overlayAccounts(snapshot, unsent, currentMonth()) : null);
+  const shown = $derived(overlaid?.snapshot ?? null);
+  const totals = $derived(shown ? totalsOf(shown) : null);
   const stamp = $derived(snapshot ? readStamp(snapshot.readAt, new Date()) : null);
   const title = $derived(
     t(
@@ -119,7 +132,7 @@
       canRetry={failure !== 'not-connected'}
       onretry={refresh}
     />
-  {:else if totals}
+  {:else if totals && shown}
     <section class="hero" aria-labelledby="total-title">
       <p id="total-title" class="muted label">
         {t(
@@ -145,14 +158,15 @@
         failure={failure ? failureText(failure) : null}
         onrefresh={refresh}
       />
+      <UnsentNote count={overlaid?.counts[kind] ?? 0} />
     </section>
 
     {#if kind === 'savings'}
-      {#if snapshot.savings.length === 0}<EmptyState
+      {#if shown.savings.length === 0}<EmptyState
           icon={menuIcon('savings')}
           title={t('accounts.none')}
         />{/if}
-      {#each groupByOwnership(snapshot.savings, person) as group (group.key)}
+      {#each groupByOwnership(shown.savings, person) as group (group.key)}
         {@const balance = group.items.reduce((sum, a) => sum + a.balanceCents, 0)}
         <details class="group" open={group.ownership !== 'other'}>
           <summary>
@@ -201,11 +215,11 @@
         </details>
       {/each}
     {:else if kind === 'investments'}
-      {#if snapshot.investments.length === 0}<EmptyState
+      {#if shown.investments.length === 0}<EmptyState
           icon={menuIcon('investments')}
           title={t('accounts.none')}
         />{/if}
-      {#each groupByOwnership(snapshot.investments, person) as group (group.key)}
+      {#each groupByOwnership(shown.investments, person) as group (group.key)}
         {@const sum = summaryOf(group.items)}
         <details class="group" open={group.ownership !== 'other'}>
           <summary>
@@ -265,13 +279,13 @@
         </details>
       {/each}
     {:else}
-      {#if snapshot.credits.length === 0}<EmptyState
+      {#if shown.credits.length === 0}<EmptyState
           icon={menuIcon('credits')}
           title={t('accounts.none')}
         />{/if}
       <ul class="cards">
-        {#each snapshot.credits as credit (credit.id)}
-          {@const dueMonth = dueMonthOf(credit, snapshot)}
+        {#each shown.credits as credit (credit.id)}
+          {@const dueMonth = dueMonthOf(credit, shown)}
           <li>
             <div class="line">
               <strong>{credit.name}</strong>
