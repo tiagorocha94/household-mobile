@@ -420,6 +420,8 @@ export const en = {
   'compare.basis': 'vs {what}',
   'read.retry': 'Try again',
   'read.refresh': 'Refresh',
+  'read.unsent.one': 'Not up to date: includes 1 entry not sent yet.',
+  'read.unsent.many': 'Not up to date: includes {n} entries not sent yet.',
   'read.updatedToday': 'Updated today {time} · from the server',
   'read.updatedOn': 'Updated {date} {time} · from the server',
   'read.updating': 'updating…',

@@ -17,11 +17,14 @@
   import { pieWedges } from '../lib/pie.ts';
   import type { Storage } from '../lib/storage/types.ts';
   import { createReader } from '../lib/sync/client.ts';
+  import { loadUnsent } from '../lib/unsent-load.ts';
+  import { overlayBudget, type Unsent } from '../lib/unsent-overlay.ts';
   import { createServerRead, failureMessage, type ReadFailure } from '../lib/server-read.ts';
   import Icon from './Icon.svelte';
   import EmptyState from './EmptyState.svelte';
   import ReadFreshness from './ReadFreshness.svelte';
   import ReadStatus from './ReadStatus.svelte';
+  import UnsentNote from './UnsentNote.svelte';
   import MonthPicker from './MonthPicker.svelte';
   import ScreenHeader from './ScreenHeader.svelte';
   import Tabs from './Tabs.svelte';
@@ -39,6 +42,7 @@
 
   let month = $state(currentMonth());
   let cache = $state<BudgetCache>({});
+  let unsent = $state<Unsent[]>([]);
   let loading = $state(true);
   let failure = $state<ReadFailure | null>(null);
   let chosen = $state<'spent' | 'plan'>('spent');
@@ -52,6 +56,7 @@
     keep: async (answer) => {
       cache = { ...cache, [answer.budget.month]: answer };
       await saveBudgetSnapshot(storage, answer);
+      unsent = await loadUnsent(storage);
     },
     onchange: (state) => {
       loading = state.loading;
@@ -69,13 +74,17 @@
 
   onMount(() => {
     void (async () => {
-      cache = await loadBudgetCache(storage);
+      const [cached, waiting] = await Promise.all([loadBudgetCache(storage), loadUnsent(storage)]);
+      cache = cached;
+      unsent = waiting;
       await refresh();
     })();
   });
 
   const snapshot = $derived(cache[month] ?? null);
-  const budget = $derived(snapshot?.budget ?? null);
+  // What the server said, with the movements not sent yet added (and the note that says so).
+  const overlaid = $derived(snapshot ? overlayBudget(snapshot.budget, unsent) : null);
+  const budget = $derived(overlaid?.value ?? null);
   const spent = $derived(budget ? spentView(budget) : null);
   const plan = $derived(budget ? planView(budget) : null);
   const stamp = $derived(snapshot ? readStamp(snapshot.readAt, new Date()) : null);
@@ -185,6 +194,7 @@
       failure={failure ? failureText(failure) : null}
       onrefresh={refresh}
     />
+    <UnsentNote count={overlaid?.count ?? 0} />
 
     {#if budget.groups.length === 0}
       <EmptyState icon={menuIcon('budget')} title={t('budget.noGroups')} />

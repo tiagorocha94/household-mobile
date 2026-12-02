@@ -13,6 +13,7 @@ import CarFront from '@lucide/svelte/icons/car-front';
 import GripVertical from '@lucide/svelte/icons/grip-vertical';
 import ListFilter from '@lucide/svelte/icons/list-filter';
 import Check from '@lucide/svelte/icons/check';
+import Clock from '@lucide/svelte/icons/clock';
 import ChevronDown from '@lucide/svelte/icons/chevron-down';
 import ChevronUp from '@lucide/svelte/icons/chevron-up';
 import ChevronLeft from '@lucide/svelte/icons/chevron-left';
@@ -101,6 +102,7 @@ const registry = {
   'shopping-cart': ShoppingCart,
   smartphone: Smartphone,
   target: Target,
+  clock: Clock,
   'refresh-cw': RefreshCw,
   trash: Trash,
   'trending-up': TrendingUp,
