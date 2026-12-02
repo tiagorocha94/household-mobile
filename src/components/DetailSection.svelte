@@ -158,34 +158,48 @@
         {@const typed = line(instrument.id)}
         {@const lineErrors = errors.lines?.[instrument.id]}
         <div class="line">
-          <label for="detail-amount-{instrument.id}">
-            {t('detail.amountIn', { name: instrument.name })}
-          </label>
-          <input
-            id="detail-amount-{instrument.id}"
-            value={typed.amount}
-            oninput={(e) => setLine(instrument.id, 'amount', e.currentTarget.value)}
-            inputmode="decimal"
-            autocomplete="off"
-            placeholder="0,00"
-            aria-invalid={lineErrors?.amount ? 'true' : undefined}
-          />
+          <strong class="name">{instrument.name}</strong>
+          <div class="pair">
+            <div class="field">
+              <label for="detail-amount-{instrument.id}">
+                {t('detail.addedNow')}<span class="sr-only"> · {instrument.name}</span>
+              </label>
+              <input
+                id="detail-amount-{instrument.id}"
+                value={typed.amount}
+                oninput={(e) => setLine(instrument.id, 'amount', e.currentTarget.value)}
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="0,00"
+                aria-invalid={lineErrors?.amount ? 'true' : undefined}
+              />
+            </div>
+            {#if withValues}
+              <div class="field">
+                <label for="detail-value-{instrument.id}">
+                  {t('detail.valueNowShort')}<span class="sr-only"> · {instrument.name}</span>
+                </label>
+                <input
+                  id="detail-value-{instrument.id}"
+                  value={typed.value}
+                  disabled={typed.amount.trim() === ''}
+                  oninput={(e) => setLine(instrument.id, 'value', e.currentTarget.value)}
+                  inputmode="decimal"
+                  autocomplete="off"
+                  placeholder="0,00"
+                  aria-invalid={lineErrors?.value ? 'true' : undefined}
+                />
+              </div>
+            {/if}
+          </div>
           {#if lineErrors?.amount}<p class="error" role="alert">{lineErrors.amount}</p>{/if}
-          {#if withValues && typed.amount.trim() !== ''}
-            <label for="detail-value-{instrument.id}">
-              {t('detail.valueNow', { name: instrument.name })}
-            </label>
-            <input
-              id="detail-value-{instrument.id}"
-              value={typed.value}
-              oninput={(e) => setLine(instrument.id, 'value', e.currentTarget.value)}
-              inputmode="decimal"
-              autocomplete="off"
-              placeholder="0,00"
-              aria-invalid={lineErrors?.value ? 'true' : undefined}
-            />
-            {#if lineErrors?.value}<p class="error" role="alert">{lineErrors.value}</p>{/if}
-          {/if}
+          {#if lineErrors?.value}<p class="error" role="alert">{lineErrors.value}</p>{/if}
+          <p class="muted current">
+            {t('detail.currently', {
+              added: formatCents(instrument.allocatedCents),
+              value: formatCents(instrument.currentValueCents),
+            })}
+          </p>
           {#if instruments.length > 1 && left !== null && left > 0}
             <button type="button" class="link" onclick={() => putRest(instrument.id)}>
               {t('detail.putRest', { name: instrument.name })}
@@ -265,6 +279,36 @@
     background: transparent;
     border: 1px solid var(--rule);
     border-radius: 0.6rem;
+  }
+  .line {
+    margin-top: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--rule);
+    border-radius: 0.6rem;
+  }
+  .name {
+    display: block;
+    margin-bottom: var(--space-2);
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .field {
+    min-width: 0;
+  }
+  .field label {
+    display: block;
+    font-size: 0.8rem;
+  }
+  .field input:disabled {
+    opacity: 0.55;
+  }
+  .current {
+    margin: var(--space-2) 0 0;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
   }
   .tally {
     margin: var(--space-3) 0 0;
