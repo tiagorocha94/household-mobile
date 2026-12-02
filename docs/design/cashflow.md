@@ -21,9 +21,10 @@ disabled (`accounts.ts`, `choiceOf`). The server has the final say on who can wr
 The movement form shows a "Where did it go? (optional)" section under the note when the category
 has a role and the phone is connected (`DetailSection.svelte`, `detail-form.ts`). Savings take an
 account and an optional "Balance now"; Objectives take only the goal account (no goal is chosen:
-the server's allocations follow the schedule, and its Home still compares the month's totals); investments take one amount per instrument (an account with
-one instrument follows the expense's amount until another is typed), an optional "Value now" for
-each instrument that got money, and a tally "Assigned X of Y"; a credit takes the principal and the
+the server's allocations follow the schedule, and its Home still compares the month's totals); investments show one card per instrument, with "Added now" and an optional "Value now" side by
+side (the value is enabled once an amount is typed) and a line with what the instrument holds
+currently (an account with one instrument follows the expense's amount until another is typed),
+and a tally "Assigned X of Y"; a credit takes the principal and the
 interest, and either one alone leaves the rest of the expense to the other. Saving is blocked only
 for what the server would refuse. Changing to a category of another kind drops what was typed.
 

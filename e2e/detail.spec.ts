@@ -173,15 +173,15 @@ test.describe('where an expense went', () => {
     await expect(page.getByLabel('Investment account')).toBeDisabled();
     await expect(page.getByText('The only one you can use, selected for you.')).toBeVisible();
 
-    await page.getByLabel('Amount into VWCE').fill('300');
+    await page.getByRole('textbox', { name: 'Added now · VWCE' }).fill('300');
     await expect(page.getByTestId('detail-tally')).toContainText(/Assigned 300,00.* of 500,00/);
-    await page.getByLabel('Value now of VWCE (optional)').fill('4210');
+    await page.getByRole('textbox', { name: 'Value now (optional) · VWCE' }).fill('4210');
 
-    await page.getByLabel('Amount into Bonds').fill('300');
+    await page.getByRole('textbox', { name: 'Added now · Bonds' }).fill('300');
     await expect(page.getByText(/add up to 100,00 € more/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled();
 
-    await page.getByLabel('Amount into Bonds').fill('100');
+    await page.getByRole('textbox', { name: 'Added now · Bonds' }).fill('100');
     await page.getByRole('button', { name: 'Save' }).click();
     await expect.poll(() => server.movements.size).toBe(1);
     expect([...server.movements.values()][0].detail).toEqual({
@@ -216,7 +216,7 @@ test.describe('where an expense went', () => {
 test.describe('details missing', () => {
   test('a role expense is tagged on the list until its detail is complete', async ({ page }) => {
     await startExpense(page, 'Investments', '500');
-    await page.getByLabel('Amount into VWCE').fill('300');
+    await page.getByRole('textbox', { name: 'Added now · VWCE' }).fill('300');
     await expect(page.getByTestId('detail-missing')).toBeVisible();
     await page.getByRole('button', { name: 'Save' }).click();
 
@@ -225,7 +225,7 @@ test.describe('details missing', () => {
     await expect(row.getByText('Details missing')).toBeVisible();
 
     await row.getByRole('button').click();
-    await page.getByLabel('Amount into Bonds').fill('200');
+    await page.getByRole('textbox', { name: 'Added now · Bonds' }).fill('200');
     await expect(page.getByTestId('detail-missing')).toHaveCount(0);
     await page.getByRole('button', { name: 'Save' }).click();
 
