@@ -72,7 +72,7 @@ export class MockServer {
 
   /** The accounts the goals endpoints answer with; each has its goals. */
   goals: MockGoalAccount[] = [];
-  /** What the savings, investments and credits endpoints answer, as the server writes it. */
+  /** What the savings, investments, credits and insurance endpoints answer, as the server writes it. */
   accounts: {
     savings: unknown[];
     entities: unknown[];
@@ -80,7 +80,9 @@ export class MockServer {
     instruments: Record<number, unknown[]>;
     credits: unknown[];
     due: unknown[];
-  } = { savings: [], entities: [], instruments: {}, credits: [], due: [] };
+    /** Left out by specs that do not care about insurance: the server then answers none. */
+    insurance?: unknown[];
+  } = { savings: [], entities: [], instruments: {}, credits: [], due: [], insurance: [] };
   /** The budget by group answered for each month; an empty month when a month is missing. */
   readonly budgets = new Map<string, Record<string, unknown>>();
   /** The caller's cash at the end of any month; null when no balance was typed for the person. */
@@ -147,6 +149,7 @@ export class MockServer {
     }
     if (path === '/api/v1/credits') return this.json(route, 200, this.accounts.credits);
     if (path === '/api/v1/credits/due') return this.json(route, 200, this.accounts.due);
+    if (path === '/api/v1/insurance') return this.json(route, 200, this.accounts.insurance ?? []);
     if (path.startsWith('/api/v1/cashflow/budget/')) return this.budgetAnswer(route, path);
     if (path.startsWith('/api/v1/cashflow/balance/')) return this.balanceAnswer(route, path);
     return this.json(route, 404, { error: 'Not Found' });

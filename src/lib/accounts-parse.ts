@@ -1,4 +1,4 @@
-// Turns what the server answers about savings, investments and credits into the types of
+// Turns what the server answers about savings, investments, credits and insurance into the types of
 // accounts.ts. The answers come over the network, so every field is checked; anything that does
 // not look right makes the whole answer null instead of putting wrong numbers on a screen.
 import type {
@@ -7,9 +7,11 @@ import type {
   DueCredit,
   GoalAccount,
   Instrument,
+  InsurancePolicy,
   InvestmentAccount,
   SavingsAccount,
 } from './accounts.ts';
+import { POLICY_KINDS } from './accounts.ts';
 
 type Obj = Record<string, unknown>;
 
@@ -179,6 +181,41 @@ export function parseDueCredits(v: unknown): DueCredit[] | null {
   });
 }
 
+function insurancePolicy(v: unknown): InsurancePolicy | null {
+  if (
+    !isObj(v) ||
+    !int(v.id) ||
+    !text(v.name) ||
+    !POLICY_KINDS.some((k) => k === v.kind) ||
+    !text(v.insurer) ||
+    !month(v.startMonth) ||
+    !(v.endMonth === null || month(v.endMonth)) ||
+    !textOrNull(v.credit) ||
+    !text(v.status) ||
+    !int(v.totalPaidCents) ||
+    !(v.lastPaymentMonth === null || month(v.lastPaymentMonth))
+  ) {
+    return null;
+  }
+  return {
+    id: v.id,
+    name: v.name,
+    kind: v.kind as InsurancePolicy['kind'],
+    insurer: v.insurer,
+    startMonth: v.startMonth,
+    endMonth: v.endMonth,
+    credit: v.credit,
+    status: v.status,
+    totalPaidCents: v.totalPaidCents,
+    lastPaymentMonth: v.lastPaymentMonth,
+  };
+}
+
+/** The answer of `GET /insurance`. */
+export function parseInsurancePolicies(v: unknown): InsurancePolicy[] | null {
+  return many(v, insurancePolicy);
+}
+
 /** A snapshot kept on the phone; null when anything in it cannot be understood. */
 export function parseAccountsSnapshot(v: unknown): AccountsSnapshot | null {
   if (!isObj(v) || !text(v.readAt) || Number.isNaN(Date.parse(v.readAt))) return null;
@@ -187,6 +224,8 @@ export function parseAccountsSnapshot(v: unknown): AccountsSnapshot | null {
   const goals = v.goals === undefined ? [] : parseGoalAccounts(v.goals);
   const credits = parseCredits(v.credits);
   const due = parseDueCredits(v.due);
+  // A snapshot kept before insurance policies were read has none.
+  const insurance = v.insurance === undefined ? [] : parseInsurancePolicies(v.insurance);
   const investments = many(v.investments, (item): InvestmentAccount | null => {
     if (!isObj(item)) return null;
     const head = parseInvestmentAccounts([{ ...item, user: item.owner }]);
@@ -194,6 +233,6 @@ export function parseAccountsSnapshot(v: unknown): AccountsSnapshot | null {
     if (!head || !instruments) return null;
     return { ...head[0], instruments };
   });
-  if (!savings || !goals || !credits || !due || !investments) return null;
-  return { readAt: v.readAt, savings, goals, investments, credits, due };
+  if (!savings || !goals || !credits || !due || !investments || !insurance) return null;
+  return { readAt: v.readAt, savings, goals, investments, credits, due, insurance };
 }

@@ -85,6 +85,38 @@ test.beforeEach(async ({ page }) => {
         interestCents: 0,
       },
     ],
+    insurance: [
+      {
+        id: 8,
+        name: 'Car cover',
+        kind: 'car',
+        insurer: 'Fidelis',
+        policyNumber: 'C-1',
+        startMonth: '2026-01',
+        endMonth: null,
+        credit: 'Home loan',
+        status: 'active',
+        notes: '',
+        paymentCount: 4,
+        totalPaidCents: 15200,
+        lastPaymentMonth: '2026-05',
+      },
+      {
+        id: 9,
+        name: 'Old home',
+        kind: 'home',
+        insurer: 'Fidelis',
+        policyNumber: 'H-1',
+        startMonth: '2025-01',
+        endMonth: '2025-12',
+        credit: null,
+        status: 'ended',
+        notes: '',
+        paymentCount: 1,
+        totalPaidCents: 24000,
+        lastPaymentMonth: '2025-01',
+      },
+    ],
   };
   await server.install(page);
   await openApp(page);
@@ -103,7 +135,7 @@ test.describe('accounts', () => {
     await page.getByRole('button', { name: 'Menu' }).click();
     const nav = page.getByRole('navigation', { name: 'Pages' });
     await expect(nav.getByText('Accounts', { exact: true })).toBeVisible();
-    for (const name of ['Savings', 'Investments', 'Credits']) {
+    for (const name of ['Savings', 'Investments', 'Credits', 'Insurance']) {
       await expect(nav.getByRole('button', { name })).toBeVisible();
     }
   });
@@ -153,6 +185,22 @@ test.describe('accounts', () => {
     await expect(
       page.getByRole('listitem').filter({ hasText: 'Car' }).getByText('Paid off'),
     ).toBeVisible();
+  });
+
+  test('show the insurance policies, active and ended, with what was paid', async ({ page }) => {
+    await connect(page);
+    await menuTo(page, 'Insurance');
+
+    await expect(page.getByText('Paid on insurance')).toBeVisible();
+    await expect(page.getByText(/392,00/)).toBeVisible();
+    const active = page.getByRole('region', { name: 'Active' });
+    const car = active.getByRole('listitem').filter({ hasText: 'Car cover' });
+    await expect(car.getByText(/Car · Fidelis · for Home loan/)).toBeVisible();
+    await expect(car.getByText('last paid May 2026')).toBeVisible();
+    const ended = page.getByRole('region', { name: 'Ended' });
+    await expect(ended.getByRole('listitem').filter({ hasText: 'Old home' })).toContainText(
+      'ended December 2025',
+    );
   });
 
   test('say so when the server cannot be reached', async ({ page }) => {

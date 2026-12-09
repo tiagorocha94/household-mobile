@@ -127,7 +127,7 @@ export function overlayCredits(
 
 export interface AccountsOverlaid {
   snapshot: AccountsSnapshot;
-  counts: { savings: number; investments: number; credits: number };
+  counts: { savings: number; investments: number; credits: number; insurance: number };
 }
 
 /** The accounts snapshot with the unsent movements added, and how many each kind counted. */
@@ -147,7 +147,13 @@ export function overlayAccounts(
       credits: credits.value.credits,
       due: credits.value.due,
     },
-    counts: { savings: savings.count, investments: investments.count, credits: credits.count },
+    counts: {
+      savings: savings.count,
+      investments: investments.count,
+      credits: credits.count,
+      // Insurance payments are not sent from the phone yet, so nothing is waiting to be added.
+      insurance: 0,
+    },
   };
 }
 

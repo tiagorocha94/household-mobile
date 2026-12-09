@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { AccountsSnapshot, Credit, InvestmentAccount } from './accounts.ts';
+import type { AccountsSnapshot, Credit, InsurancePolicy, InvestmentAccount } from './accounts.ts';
+import { POLICY_KINDS } from './accounts.ts';
 import {
   addedOf,
   dueMonthOf,
   groupByOwnership,
   ownershipOf,
+  POLICY_KIND_LABELS,
+  policyGroups,
   returnPctOf,
   summaryOf,
   totalsOf,
@@ -33,6 +36,18 @@ const credit = (id: number, status: string, outstanding: number): Credit => ({
   expectedDay: 5,
   outstandingPrincipalCents: outstanding,
   progressPct: 0,
+  lastPaymentMonth: null,
+});
+const policy = (id: number, name: string, status: string, paid: number): InsurancePolicy => ({
+  id,
+  name,
+  kind: 'car',
+  insurer: 'Insurer',
+  startMonth: '2026-01',
+  endMonth: status === 'ended' ? '2026-06' : null,
+  credit: null,
+  status,
+  totalPaidCents: paid,
   lastPaymentMonth: null,
 });
 
@@ -85,13 +100,15 @@ describe('totalsOf and dueMonthOf', () => {
     due: [
       { id: 3, name: 'C3', month: '2026-11', expectedDay: 5, principalCents: 0, interestCents: 0 },
     ],
+    insurance: [policy(1, 'Car cover', 'active', 3800), policy(2, 'Old home', 'ended', 1200)],
   };
 
-  it('adds up what is saved, invested and still to pay (not counting paid off credits)', () => {
+  it('adds up what is saved, invested, still to pay (not counting paid off credits) and paid on insurance', () => {
     expect(totalsOf(snapshot)).toEqual({
       savingsCents: 500,
       investmentsCents: 1200,
       creditsCents: 10000,
+      insuranceCents: 5000,
     });
   });
 
@@ -137,5 +154,21 @@ describe('investment summaries', () => {
     expect(returnPctOf(0, 500)).toBeNull();
     expect(returnPctOf(12000, 11640)).toBe(-3);
     expect(returnPctOf(800, 912)).toBe(14);
+  });
+});
+
+describe('policyGroups', () => {
+  it('splits the policies into active and ended, each by name', () => {
+    const { active, ended } = policyGroups([
+      policy(1, 'Mortgage life', 'active', 0),
+      policy(2, 'Old home', 'ended', 0),
+      policy(3, 'Car cover', 'active', 0),
+    ]);
+    expect(active.map((p) => p.id)).toEqual([3, 1]);
+    expect(ended.map((p) => p.id)).toEqual([2]);
+  });
+
+  it('has a text for every kind', () => {
+    expect(Object.keys(POLICY_KIND_LABELS).sort()).toEqual([...POLICY_KINDS].sort());
   });
 });

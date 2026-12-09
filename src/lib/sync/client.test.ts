@@ -115,12 +115,13 @@ describe('the goals reader', () => {
     expect(calls[0].headers).toMatchObject({ Authorization: 'Bearer tok' });
   });
 
-  it('reads savings, investments and credits, with the device token', async () => {
+  it('reads savings, investments, credits and insurance, with the device token', async () => {
     for (const path of [
       '/api/v1/savings/accounts',
       '/api/v1/investments/entities/2/instruments',
       '/api/v1/credits',
       '/api/v1/credits/due',
+      '/api/v1/insurance',
     ]) {
       const { request, calls } = fake(Promise.resolve({ status: 200, headers: {}, data: '[]' }));
       expect(await createReader(request).read('https://pc.ts.net', 'tok', path)).toEqual({

@@ -31,7 +31,7 @@ decision, not an implementation detail.
 |------|---------------|
 | [Sync to household-app](design/sync.md) | Movements going to the server, the outbox, enrolment and failures |
 | [Cashflow pages](design/cashflow.md) | Where the money went, hiding amounts, the simplified view, recurring movements |
-| [Pages that read from the server](design/server-pages.md) | Savings, investments, credits, goals, budget and the account balance |
+| [Pages that read from the server](design/server-pages.md) | Savings, investments, credits, insurance, goals, budget and the account balance |
 
 ## Data model
 

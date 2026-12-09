@@ -1,7 +1,14 @@
 // What the Accounts pages work out from the accounts read from the server: whose an account is,
 // the totals, and which credits are waiting for this month's payment.
 import { sameUser } from './accounts.ts';
-import type { AccountsSnapshot, Credit, InvestmentAccount } from './accounts.ts';
+import type {
+  AccountsSnapshot,
+  Credit,
+  InsurancePolicy,
+  InvestmentAccount,
+  PolicyKind,
+} from './accounts.ts';
+import type { MessageKey } from './i18n/index.ts';
 
 /** Whose an account is, from the person looking at it. */
 export type Ownership = 'yours' | 'household' | 'other';
@@ -24,6 +31,8 @@ export interface AccountTotals {
   investmentsCents: number;
   /** What is still to pay on the credits that are not paid off. */
   creditsCents: number;
+  /** Every premium paid, on every policy, ended ones too. */
+  insuranceCents: number;
 }
 
 export function totalsOf(snapshot: AccountsSnapshot): AccountTotals {
@@ -36,6 +45,7 @@ export function totalsOf(snapshot: AccountsSnapshot): AccountTotals {
         .filter((c) => c.status !== 'paid_off')
         .map((c) => c.outstandingPrincipalCents),
     ),
+    insuranceCents: sum(snapshot.insurance.map((p) => p.totalPaidCents)),
   };
 }
 
@@ -99,4 +109,25 @@ export function summaryOf(accounts: InvestmentAccount[]): InvestmentSummary {
   const addedCents = accounts.reduce((sum, a) => sum + addedOf(a), 0);
   const valueCents = accounts.reduce((sum, a) => sum + a.currentValueCents, 0);
   return { addedCents, valueCents, returnPct: returnPctOf(addedCents, valueCents) };
+}
+
+/** The text of each kind of insurance policy. */
+export const POLICY_KIND_LABELS: Record<PolicyKind, MessageKey> = {
+  life: 'accounts.policyKind.life',
+  home: 'accounts.policyKind.home',
+  car: 'accounts.policyKind.car',
+  health: 'accounts.policyKind.health',
+  other: 'accounts.policyKind.other',
+};
+
+/** The policies still running and those that ended, each by name. */
+export function policyGroups(policies: readonly InsurancePolicy[]): {
+  active: InsurancePolicy[];
+  ended: InsurancePolicy[];
+} {
+  const byName = (a: InsurancePolicy, b: InsurancePolicy) => a.name.localeCompare(b.name);
+  return {
+    active: policies.filter((p) => p.status !== 'ended').sort(byName),
+    ended: policies.filter((p) => p.status === 'ended').sort(byName),
+  };
 }

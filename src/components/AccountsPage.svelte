@@ -6,6 +6,8 @@
   import {
     dueMonthOf,
     groupByOwnership,
+    POLICY_KIND_LABELS,
+    policyGroups,
     returnPctOf,
     summaryOf,
     totalsOf,
@@ -31,8 +33,8 @@
 
   interface Props {
     storage: Storage;
-    /** Which page: the savings accounts, the investment accounts or the credits. */
-    kind: 'savings' | 'investments' | 'credits';
+    /** Which page: the savings accounts, the investment accounts, the credits or the insurance. */
+    kind: 'savings' | 'investments' | 'credits' | 'insurance';
     /** The person this phone belongs to; says which accounts are theirs. */
     person: string | null;
     onback: () => void;
@@ -79,15 +81,19 @@
   const shown = $derived(overlaid?.snapshot ?? null);
   const totals = $derived(shown ? totalsOf(shown) : null);
   const stamp = $derived(snapshot ? readStamp(snapshot.readAt, new Date()) : null);
-  const title = $derived(
-    t(
-      kind === 'savings'
-        ? 'menu.savings'
-        : kind === 'investments'
-          ? 'menu.investments'
-          : 'menu.credits',
-    ),
-  );
+  const TITLES = {
+    savings: 'menu.savings',
+    investments: 'menu.investments',
+    credits: 'menu.credits',
+    insurance: 'menu.insurance',
+  } as const;
+  const TOTAL_LABELS = {
+    savings: 'accounts.totalSavings',
+    investments: 'accounts.totalInvestments',
+    credits: 'accounts.stillToPay',
+    insurance: 'accounts.totalInsurance',
+  } as const;
+  const title = $derived(t(TITLES[kind]));
 
   const failureText = (f: ReadFailure) =>
     failureMessage(f, {
@@ -135,13 +141,7 @@
   {:else if totals && shown}
     <section class="hero" aria-labelledby="total-title">
       <p id="total-title" class="muted label">
-        {t(
-          kind === 'savings'
-            ? 'accounts.totalSavings'
-            : kind === 'investments'
-              ? 'accounts.totalInvestments'
-              : 'accounts.stillToPay',
-        )}
+        {t(TOTAL_LABELS[kind])}
       </p>
       <p class="big">
         {formatCents(
@@ -149,7 +149,9 @@
             ? totals.savingsCents
             : kind === 'investments'
               ? totals.investmentsCents
-              : totals.creditsCents,
+              : kind === 'credits'
+                ? totals.creditsCents
+                : totals.insuranceCents,
         )}
       </p>
       <ReadFreshness
@@ -278,6 +280,43 @@
           </ul>
         </details>
       {/each}
+    {:else if kind === 'insurance'}
+      {#if shown.insurance.length === 0}<EmptyState
+          icon={menuIcon('insurance')}
+          title={t('accounts.none')}
+        />{/if}
+      {@const groups = policyGroups(shown.insurance)}
+      {#each [{ key: 'active', title: t('accounts.active'), items: groups.active }, { key: 'ended', title: t('accounts.ended'), items: groups.ended }] as section (section.key)}
+        {#if section.items.length > 0}
+          <section class="policies" aria-label={section.title}>
+            <h2 class="muted label">{section.title}</h2>
+            <ul class="cards">
+              {#each section.items as policy (policy.id)}
+                <li>
+                  <div class="line">
+                    <strong>{policy.name}</strong>
+                    <strong>{formatCents(policy.totalPaidCents)}</strong>
+                  </div>
+                  <p class="muted sub">
+                    {t(POLICY_KIND_LABELS[policy.kind])} · {policy.insurer}
+                    {#if policy.credit !== null}
+                      · {t('accounts.forCredit', { credit: policy.credit })}
+                    {/if}
+                  </p>
+                  <p class="muted sub">
+                    {policy.lastPaymentMonth
+                      ? t('accounts.lastPaid', { month: formatMonth(policy.lastPaymentMonth) })
+                      : t('accounts.noPaymentYet')}
+                    {#if policy.status === 'ended' && policy.endMonth !== null}
+                      · {t('accounts.endedIn', { month: formatMonth(policy.endMonth) })}
+                    {/if}
+                  </p>
+                </li>
+              {/each}
+            </ul>
+          </section>
+        {/if}
+      {/each}
     {:else}
       {#if shown.credits.length === 0}<EmptyState
           icon={menuIcon('credits')}
@@ -317,6 +356,15 @@
 <style>
   .hero {
     margin-top: var(--space-3);
+  }
+  .policies {
+    margin-top: var(--space-4);
+  }
+  .policies h2 {
+    font-weight: 400;
+  }
+  .policies .cards {
+    margin-top: var(--space-1);
   }
   .label {
     display: block;
