@@ -2,7 +2,7 @@
 // cashflow_categories.csv (the import rejects unknown and duplicate names), and
 // so must its direction. Icons are Lucide names registered in icons.ts. The list
 // is fixed in code: there is no editing in the app. A category's role on the
-// server (savings, investments, goals or credits, in the `role` column of the
+// server (savings, investments, goals, credits or insurance, in the `role` column of the
 // CSV) is set there; the app repeats it in `role` for the categories whose
 // expense can say where the money went (movement-detail.ts).
 import type { IconName } from './icons.ts';
@@ -16,10 +16,11 @@ export interface Category extends CategoryRef {
   color: string;
   /**
    * Where the money of an expense in this category goes, as in the server's `role` column:
-   * savings, investments, goals or credits. For goals the detail is the goal account the money was
+   * savings, investments, goals, credits or insurance. For insurance the detail is the policy the
+   * premium paid. For goals the detail is the goal account the money was
    * deposited into (no goal is chosen: allocations follow the schedule on the server).
    */
-  role?: 'savings' | 'investments' | 'goals' | 'credits';
+  role?: 'savings' | 'investments' | 'goals' | 'credits' | 'insurance';
   /** Monthly limit in cents, set per phone (see category-prefs.ts); not in the fixed list. */
   monthlyLimitCents?: number;
   /** Per phone: false hides it from the add form and its limit. Missing means on. */
@@ -30,7 +31,13 @@ export interface Category extends CategoryRef {
 export const CATEGORIES: readonly Category[] = [
   { name: 'Restaurant', direction: 'expense', icon: 'utensils', color: '#E76F51' },
   { name: 'Mortgage', direction: 'expense', icon: 'house', color: '#8D6E63', role: 'credits' },
-  { name: 'Insurance', direction: 'expense', icon: 'shield-check', color: '#64748B' },
+  {
+    name: 'Insurance',
+    direction: 'expense',
+    icon: 'shield-check',
+    color: '#64748B',
+    role: 'insurance',
+  },
   { name: 'Security', direction: 'expense', icon: 'shield', color: '#475569' },
   { name: 'Water', direction: 'expense', icon: 'droplets', color: '#2196F3' },
   { name: 'Electricity', direction: 'expense', icon: 'zap', color: '#EAB308' },

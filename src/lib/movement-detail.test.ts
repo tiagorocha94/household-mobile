@@ -54,6 +54,11 @@ describe('detailState', () => {
     );
   });
 
+  it('treats an insurance policy as all there is to say, and misses it without one', () => {
+    expect(detailState('Insurance', 3800, { kind: 'insurance', policyId: 8 })).toBe('complete');
+    expect(detailState('Insurance', 3800, null)).toBe('missing');
+  });
+
   it('treats a goal account as all there is to say, and misses it without one', () => {
     expect(detailState('Objectives', 5000, { kind: 'goals', accountId: 1 })).toBe('complete');
     expect(detailState('Objectives', 5000, null)).toBe('missing');
@@ -121,6 +126,12 @@ describe('toWireDetail', () => {
     });
   });
 
+  it('writes an insurance payment as the policy alone', () => {
+    expect(toWireDetail({ kind: 'insurance', policyId: 8 })).toEqual({
+      insurance: { policyId: 8 },
+    });
+  });
+
   it('writes a goal deposit as the account alone', () => {
     expect(toWireDetail({ kind: 'goals', accountId: 4 })).toEqual({ goals: { accountId: 4 } });
   });
@@ -152,6 +163,7 @@ describe('parseDetail', () => {
       { kind: 'savings', accountId: 1, valueCents: null },
       { kind: 'savings', accountId: 1, valueCents: 520000 },
       { kind: 'goals', accountId: 4 },
+      { kind: 'insurance', policyId: 8 },
       invest(line(1, 100), line(2, 200, 5000)),
       { kind: 'credit', creditId: 3, principalCents: 1, interestCents: 0, extraordinary: false },
     ] as MovementDetail[]) {

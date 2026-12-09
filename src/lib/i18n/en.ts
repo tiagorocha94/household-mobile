@@ -328,6 +328,7 @@ export const en = {
   'detail.goalAccount': 'Goal account',
   'detail.investmentAccount': 'Investment account',
   'detail.credit': 'Credit',
+  'detail.policy': 'Policy',
   'detail.choose': 'Choose…',
   'detail.onlyOne': 'The only one you can use, selected for you.',
   'detail.noAccounts': 'There is no account you can use for this yet.',
