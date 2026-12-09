@@ -6,7 +6,14 @@
 // server never does, and a phone that has not connected yet has not been told), every module counts
 // as running.
 
-export const MODULE_NAMES = ['cashflow', 'goals', 'savings', 'credits', 'investments'] as const;
+export const MODULE_NAMES = [
+  'cashflow',
+  'goals',
+  'savings',
+  'credits',
+  'investments',
+  'insurance',
+] as const;
 
 export type ModuleName = (typeof MODULE_NAMES)[number];
 

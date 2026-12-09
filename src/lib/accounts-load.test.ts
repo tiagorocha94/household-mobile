@@ -48,6 +48,21 @@ const credit = {
   progressPct: 10,
   lastPaymentMonth: '2026-10',
 };
+const policy = {
+  id: 4,
+  name: 'Car cover',
+  kind: 'car',
+  insurer: 'Insurer',
+  policyNumber: 'C-1',
+  startMonth: '2026-01',
+  endMonth: null,
+  credit: 'Car',
+  status: 'active',
+  notes: '',
+  paymentCount: 2,
+  totalPaidCents: 7600,
+  lastPaymentMonth: '2026-10',
+};
 const due = {
   id: 3,
   name: 'Car',
@@ -67,6 +82,7 @@ function answers(overrides: Record<string, ReadResult> = {}) {
     '/api/v1/investments/entities/4/instruments': { kind: 'ok', body: [] },
     '/api/v1/credits': { kind: 'ok', body: [credit] },
     '/api/v1/credits/due': { kind: 'ok', body: [due] },
+    '/api/v1/insurance': { kind: 'ok', body: [policy] },
     ...overrides,
   };
   const reader: ReadTransport = {
@@ -102,6 +118,28 @@ describe('readAccounts', () => {
         interestCents: 1000,
       },
     ]);
+    expect(snapshot.insurance).toEqual([
+      {
+        id: 4,
+        name: 'Car cover',
+        kind: 'car',
+        insurer: 'Insurer',
+        startMonth: '2026-01',
+        endMonth: null,
+        credit: 'Car',
+        status: 'active',
+        totalPaidCents: 7600,
+        lastPaymentMonth: '2026-10',
+      },
+    ]);
+  });
+
+  it('has no policies when the server has no insurance page', async () => {
+    const old = answers({ '/api/v1/insurance': { kind: 'refused', status: 404 } });
+    const result = await readAccounts(old, config, now);
+    if (result.kind !== 'ok') throw new Error(result.kind);
+    expect(result.snapshot.insurance).toEqual([]);
+    expect(result.snapshot.credits).toEqual([credit]);
   });
 
   it("takes a goal account of a server that does not say the owner as the household's", async () => {
@@ -138,6 +176,15 @@ describe('readAccounts', () => {
       kind: 'bad-answer',
       detail: 'savings',
     });
+    const oddKind = answers({
+      '/api/v1/insurance': { kind: 'ok', body: [{ ...policy, kind: 'pet' }] },
+    });
+    expect(await readAccounts(oddKind, config, now)).toEqual({
+      kind: 'bad-answer',
+      detail: 'insurance',
+    });
+    const down = answers({ '/api/v1/insurance': { kind: 'server-error', status: 500 } });
+    expect(await readAccounts(down, config, now)).toEqual({ kind: 'server-error', status: 500 });
   });
 });
 
@@ -168,6 +215,15 @@ describe('the kept snapshot', () => {
     const { goals: _goals, ...old } = result.snapshot;
     await storage.setSetting('accounts.cache', JSON.stringify(old));
     expect(await loadAccountsCache(storage)).toEqual({ ...old, goals: [] });
+  });
+
+  it('reads a snapshot kept before insurance policies were read, with none', async () => {
+    const storage = new MemoryStorage();
+    const result = await readAccounts(answers(), config, now);
+    if (result.kind !== 'ok') throw new Error(result.kind);
+    const { insurance: _insurance, ...old } = result.snapshot;
+    await storage.setSetting('accounts.cache', JSON.stringify(old));
+    expect(await loadAccountsCache(storage)).toEqual({ ...old, insurance: [] });
   });
 });
 
@@ -207,7 +263,7 @@ describe('readAccounts and the modules of the server', () => {
     expect(asked).toEqual(['/api/v1/savings/accounts']);
     expect(result).toMatchObject({
       kind: 'ok',
-      snapshot: { investments: [], credits: [], due: [] },
+      snapshot: { investments: [], credits: [], due: [], insurance: [] },
     });
     if (result.kind === 'ok') expect(result.snapshot.savings).toHaveLength(1);
   });

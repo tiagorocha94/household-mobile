@@ -4,7 +4,7 @@ Part of the [design decisions](../design.md): accounts, goals, budget and the ac
 
 ## Accounts pages
 
-The menu has an Accounts group (Savings, Investments, Credits) between Cashflow and Plans. Like
+The menu has an Accounts group (Savings, Investments, Credits, Insurance) between Cashflow and Plans. Like
 Plans it shows only while the phone is connected, because the pages read the server
 (`accounts-load.ts`) and keep the last answer, with the time it was read. They are read-only:
 what goes into an account is added from the expense form. Everyone sees every account. Savings and
@@ -15,7 +15,7 @@ group header sums up its accounts: Investments show what was added, the value an
 with). An investment account lists its instruments in aligned columns: added, value and return.
 Only your own and the household's accounts can be picked on the form. The records are kept by month, so the pages show months, never days. Credits
 show the part paid, the expected day of the month, and "not recorded" for the credits whose
-payment of this month is still missing (`/credits/due`).
+payment of this month is still missing (`/credits/due`). Insurance lists the household's policies (`/insurance`, household-webapp's ADR 024), active ones first and ended ones below, each with its kind, insurer, the credit it is linked to, what was paid so far and the last payment month. Policies have no owner, so there are no groups. The page is left out when the server does not run insurance, and a server that has no such endpoint (404) counts as having no policies.
 
 ## Goals from the server
 

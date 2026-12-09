@@ -1,5 +1,5 @@
-// The household's savings accounts, goal accounts, investment accounts and credits as the phone
-// knows them (household-webapp's ADR 021 and 022). The pickers on the movement form list only what
+// The household's savings accounts, goal accounts, investment accounts, credits and insurance
+// policies as the phone knows them (household-webapp's ADR 021, 022 and 024). The pickers on the movement form list only what
 // the person can use, and a single choice is selected and locked.
 
 /** A savings account. `owner` is a username; null means it belongs to the household. */
@@ -60,6 +60,29 @@ export interface Credit {
   lastPaymentMonth: string | null;
 }
 
+/** The kinds of insurance policy the server knows. */
+export const POLICY_KINDS = ['life', 'home', 'car', 'health', 'other'] as const;
+export type PolicyKind = (typeof POLICY_KINDS)[number];
+
+/** An insurance policy. Policies have no owner: anyone can pay one (household-webapp's ADR 024). */
+export interface InsurancePolicy {
+  id: number;
+  name: string;
+  kind: PolicyKind;
+  insurer: string;
+  startMonth: string;
+  /** The last month it covers, or null while it has no end. */
+  endMonth: string | null;
+  /** The name of the credit that required it, or null when it is not linked to one. */
+  credit: string | null;
+  /** `active` or `ended`. */
+  status: string;
+  /** Every premium paid on it. */
+  totalPaidCents: number;
+  /** The month of the last payment, or null when none was recorded. */
+  lastPaymentMonth: string | null;
+}
+
 /** A credit whose regular payment of this month is expected and not recorded yet. */
 export interface DueCredit {
   id: number;
@@ -81,6 +104,8 @@ export interface AccountsSnapshot {
   investments: InvestmentAccount[];
   credits: Credit[];
   due: DueCredit[];
+  /** Empty when the server does not run insurance, or in a snapshot kept before policies were read. */
+  insurance: InsurancePolicy[];
 }
 
 /**

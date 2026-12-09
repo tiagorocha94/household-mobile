@@ -665,7 +665,7 @@
       onopen={(id) => go({ name: 'goal', id })}
       {menu}
     />
-  {:else if screen.name === 'savings' || screen.name === 'investments' || screen.name === 'credits'}
+  {:else if screen.name === 'savings' || screen.name === 'investments' || screen.name === 'credits' || screen.name === 'insurance'}
     <AccountsPage storage={boot.storage} kind={screen.name} {person} onback={back} {menu} />
   {:else if screen.name === 'budget'}
     <Budget storage={boot.storage} {simplified} onback={back} {menu} />

@@ -98,6 +98,7 @@ describe('MENU_ITEMS', () => {
       'savings',
       'investments',
       'credits',
+      'insurance',
       'goals',
       'budget',
       'settings',
@@ -109,6 +110,7 @@ describe('MENU_ITEMS', () => {
       'savings',
       'investments',
       'credits',
+      'insurance',
     ]);
     expect(MENU_ITEMS.filter((i) => i.group === 'plans').map((i) => i.screen.name)).toEqual([
       'goals',
@@ -117,7 +119,7 @@ describe('MENU_ITEMS', () => {
     expect(MENU_ITEMS[0]?.group).toBe('cashflow');
     expect(MENU_ITEMS.map((i) => i.group)).toEqual([
       ...Array<string>(5).fill('cashflow'),
-      ...Array<string>(3).fill('accounts'),
+      ...Array<string>(4).fill('accounts'),
       'plans',
       'plans',
       'app',

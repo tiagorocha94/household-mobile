@@ -1,4 +1,5 @@
-// Reads the household's savings accounts, investment accounts and credits from the server and
+// Reads the household's savings accounts, investment accounts, credits and insurance policies from
+// the server and
 // keeps the last answer on the phone, so the pickers and the pages can show something when there
 // is no connection, and say when it was read.
 import type {
@@ -6,6 +7,7 @@ import type {
   Credit,
   DueCredit,
   GoalAccount,
+  InsurancePolicy,
   InvestmentAccount,
   SavingsAccount,
 } from './accounts.ts';
@@ -15,6 +17,7 @@ import {
   parseDueCredits,
   parseGoalAccounts,
   parseInstruments,
+  parseInsurancePolicies,
   parseInvestmentAccounts,
   parseSavingsAccounts,
 } from './accounts-parse.ts';
@@ -27,8 +30,8 @@ import type { Storage } from './storage/types.ts';
 export type AccountsLoad = { kind: 'ok'; snapshot: AccountsSnapshot } | CallFailure;
 
 /**
- * Reads every savings account, goal account, investment account with its instruments, credit and the
- * credits due, for the modules the server runs (the others are empty). All or nothing: the first call
+ * Reads every savings account, goal account, investment account with its instruments, credit, the
+ * credits due and insurance policy, for the modules the server runs (the others are empty). All or nothing: the first call
  * that fails is the answer, so the saved snapshot is never half new and half old.
  */
 export async function readAccounts(
@@ -88,9 +91,22 @@ export async function readAccounts(
     due = parsedDue;
   }
 
+  let insurance: InsurancePolicy[] = [];
+  if (moduleRuns('insurance')) {
+    const answer = await get('/api/v1/insurance');
+    // A server from before the insurance module that does not list its modules has no such page.
+    const missing = answer.kind === 'refused' && answer.status === 404;
+    if (answer.kind !== 'ok' && !missing) return answer;
+    if (answer.kind === 'ok') {
+      const parsed = parseInsurancePolicies(answer.body);
+      if (!parsed) return bad('insurance');
+      insurance = parsed;
+    }
+  }
+
   return {
     kind: 'ok',
-    snapshot: { readAt: now().toISOString(), savings, goals, investments, credits, due },
+    snapshot: { readAt: now().toISOString(), savings, goals, investments, credits, due, insurance },
   };
 }
 

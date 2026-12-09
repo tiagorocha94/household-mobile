@@ -15,6 +15,7 @@ export type Screen =
   | { name: 'savings' }
   | { name: 'investments' }
   | { name: 'credits' }
+  | { name: 'insurance' }
   | { name: 'goals' }
   | { name: 'budget' }
   | { name: 'goal'; id: number }
@@ -158,6 +159,13 @@ export const MENU_ITEMS: readonly MenuItem[] = [
     screen: { name: 'credits' },
     group: 'accounts',
     module: 'credits',
+  },
+  {
+    label: 'menu.insurance',
+    icon: 'shield-check',
+    screen: { name: 'insurance' },
+    group: 'accounts',
+    module: 'insurance',
   },
   {
     label: 'menu.goals',

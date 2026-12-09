@@ -66,6 +66,7 @@ const snapshot = (): AccountsSnapshot => ({
   due: [
     { id: 3, name: 'Loan', month: '2026-12', expectedDay: 5, principalCents: 0, interestCents: 0 },
   ],
+  insurance: [],
 });
 
 describe('overlayAccounts', () => {
@@ -134,7 +135,7 @@ describe('overlayAccounts', () => {
       detail: { kind: 'savings', accountId: 1, valueCents: null },
     });
     const a = overlayAccounts(snapshot(), [noDetail, unknown, later], '2026-12');
-    expect(a.counts).toEqual({ savings: 0, investments: 0, credits: 0 });
+    expect(a.counts).toEqual({ savings: 0, investments: 0, credits: 0, insurance: 0 });
     expect(a.snapshot.savings[0].balanceCents).toBe(50000);
   });
 

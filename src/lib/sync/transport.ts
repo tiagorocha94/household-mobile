@@ -17,8 +17,8 @@ export interface SyncTransport {
 
 /**
  * Where the app may read from: the goals endpoints, the month's budget by group, the owner's own
- * account balance, and the savings, investments and credits, nothing else (household-webapp's
- * ADR 012, 015, 019 and 022).
+ * account balance, and the savings, investments, credits and insurance policies, nothing else
+ * (household-webapp's ADR 012, 015, 019, 022 and 024).
  */
 export const READ_PREFIXES = [
   '/api/v1/goals/',
@@ -27,6 +27,7 @@ export const READ_PREFIXES = [
   '/api/v1/savings/',
   '/api/v1/investments/',
   '/api/v1/credits',
+  '/api/v1/insurance',
 ] as const;
 
 /**
