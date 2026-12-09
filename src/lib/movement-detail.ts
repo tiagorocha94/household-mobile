@@ -1,6 +1,6 @@
 // Where the money of an expense went (household-webapp's ADR 021): a deposit into a savings account
 // or a goal account, contributions to the instruments of an investment account, or a payment on a
-// credit. Always optional and may be partial; the server decides who can write where.
+// credit, or a payment on an insurance policy. Always optional and may be partial; the server decides who can write where.
 import { CATEGORIES } from './categories.ts';
 import { moduleRuns, type ModuleName } from './server-modules.ts';
 
@@ -29,7 +29,9 @@ export type MovementDetail =
       principalCents: number;
       interestCents: number;
       extraordinary: boolean;
-    };
+    }
+  /** A premium paid on a policy: the whole expense, in its month (household-webapp's ADR 024). */
+  | { kind: 'insurance'; policyId: number };
 
 /** The kind of detail a category can carry, or null when it carries none. */
 export function detailKindOf(category: string): MovementDetail['kind'] | null {
@@ -38,6 +40,7 @@ export function detailKindOf(category: string): MovementDetail['kind'] | null {
   if (role === 'goals') return 'goals';
   if (role === 'investments') return 'investments';
   if (role === 'credits') return 'credit';
+  if (role === 'insurance') return 'insurance';
   return null;
 }
 
@@ -46,6 +49,7 @@ const MODULE_OF_KIND: Record<MovementDetail['kind'], ModuleName> = {
   goals: 'goals',
   investments: 'investments',
   credit: 'credits',
+  insurance: 'insurance',
 };
 
 /** Whether the server runs the module that keeps this kind of detail. */
@@ -87,6 +91,7 @@ export function detailState(
   switch (detail.kind) {
     case 'savings':
     case 'goals':
+    case 'insurance':
       return 'complete';
     case 'investments': {
       const left = leftToAssign(amountCents, detail.lines);
@@ -124,7 +129,8 @@ export type WireDetail =
         interestCents: number;
         extraordinary: boolean;
       };
-    };
+    }
+  | { insurance: { policyId: number } };
 
 export function toWireDetail(detail: MovementDetail): WireDetail {
   switch (detail.kind) {
@@ -148,6 +154,8 @@ export function toWireDetail(detail: MovementDetail): WireDetail {
           })),
         },
       };
+    case 'insurance':
+      return { insurance: { policyId: detail.policyId } };
     case 'credit':
       return {
         credit: {
@@ -202,6 +210,9 @@ export function parseDetail(v: unknown): MovementDetail | null {
       interestCents: v.interestCents,
       extraordinary: v.extraordinary,
     };
+  }
+  if (v.kind === 'insurance') {
+    return id(v.policyId) ? { kind: 'insurance', policyId: v.policyId } : null;
   }
   return null;
 }

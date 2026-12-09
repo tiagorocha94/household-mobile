@@ -149,3 +149,8 @@ export function choiceOf<T>(options: readonly T[]): Choice<T> {
 export function payableCredits(credits: readonly Credit[]): Credit[] {
   return credits.filter((c) => c.status !== 'paid_off');
 }
+
+/** The policies a premium can be paid on: those that have not ended. */
+export function payablePolicies(policies: readonly InsurancePolicy[]): InsurancePolicy[] {
+  return policies.filter((p) => p.status !== 'ended');
+}

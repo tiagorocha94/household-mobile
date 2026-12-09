@@ -56,6 +56,23 @@ describe('buildDetail for goals', () => {
   });
 });
 
+describe('buildDetail for insurance', () => {
+  it('keeps nothing until a policy is picked, then only the policy', () => {
+    expect(buildDetail('insurance', emptyDetailFields(), 3800, [])).toEqual({
+      ok: true,
+      detail: null,
+    });
+    expect(buildDetail('insurance', fields({ accountId: 8 }), 3800, [])).toEqual({
+      ok: true,
+      detail: { kind: 'insurance', policyId: 8 },
+    });
+  });
+
+  it('starts the fields from a saved detail', () => {
+    expect(fieldsFromDetail({ kind: 'insurance', policyId: 8 }).accountId).toBe(8);
+  });
+});
+
 describe('buildDetail for investments', () => {
   const invest = (lines: Record<number, { amount: string; value: string }>) =>
     fields({ accountId: 7, lines });

@@ -332,6 +332,7 @@ export const pt: Record<MessageKey, string> = {
   'detail.goalAccount': 'Conta de objetivos',
   'detail.investmentAccount': 'Conta de investimento',
   'detail.credit': 'Crédito',
+  'detail.policy': 'Apólice',
   'detail.choose': 'Escolher…',
   'detail.onlyOne': 'A única que pode usar, escolhida por si.',
   'detail.noAccounts': 'Ainda não há nenhuma conta que possa usar para isto.',

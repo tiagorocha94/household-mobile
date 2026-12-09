@@ -195,6 +195,56 @@ test.describe('where an expense went', () => {
     });
   });
 
+  test('an insurance premium is paid on a policy that has not ended', async ({ page }) => {
+    server.accounts.insurance = [
+      {
+        id: 8,
+        name: 'Car cover',
+        kind: 'car',
+        insurer: 'Fidelis',
+        startMonth: '2026-01',
+        endMonth: null,
+        credit: null,
+        status: 'active',
+        totalPaidCents: 0,
+        lastPaymentMonth: null,
+      },
+      {
+        id: 9,
+        name: 'Health',
+        kind: 'health',
+        insurer: 'Fidelis',
+        startMonth: '2026-01',
+        endMonth: null,
+        credit: null,
+        status: 'active',
+        totalPaidCents: 0,
+        lastPaymentMonth: null,
+      },
+      {
+        id: 10,
+        name: 'Old home',
+        kind: 'home',
+        insurer: 'Fidelis',
+        startMonth: '2025-01',
+        endMonth: '2025-12',
+        credit: null,
+        status: 'ended',
+        totalPaidCents: 0,
+        lastPaymentMonth: null,
+      },
+    ];
+    await readAccountsAgain(page);
+    await startExpense(page, 'Insurance', '38');
+    const policy = page.getByLabel('Policy');
+    await expect(policy.getByRole('option', { name: 'Old home' })).toHaveCount(0);
+    await policy.selectOption({ label: 'Car cover' });
+    await page.getByRole('button', { name: 'Save' }).click();
+
+    await expect.poll(() => server.movements.size).toBe(1);
+    expect([...server.movements.values()][0].detail).toEqual({ insurance: { policyId: 8 } });
+  });
+
   test('a credit payment splits into principal and interest', async ({ page }) => {
     await startExpense(page, 'Mortgage', '300');
     await expect(page.getByLabel('Credit')).toBeDisabled();

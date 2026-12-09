@@ -4,10 +4,10 @@ Part of the [design decisions](../design.md): the overview, hiding amounts, the 
 
 ## Where the money went
 
-An expense in a category with a role on the server (Savings, Objectives, Investments, Mortgage) can
+An expense in a category with a role on the server (Savings, Objectives, Investments, Mortgage, Insurance) can
 say where it went: a deposit into a savings account, a deposit into a goal account, the
-instruments an investment went into, or a payment on a credit (household-webapp's ADR 021 and
-022). It is always optional and may be partial: an
+instruments an investment went into, a payment on a credit, or a payment on an insurance policy
+(household-webapp's ADR 021, 022 and 024). It is always optional and may be partial: an
 investment split that adds up to less than the expense is saved and kept, and only more than the
 expense is refused. The detail is stored with the movement (`detail`, JSON) and goes in the same
 sync request, so it reaches the server together with the movement; an edit sends the whole detail
@@ -25,11 +25,13 @@ the server's allocations follow the schedule, and its Home still compares the mo
 side (the value is enabled once an amount is typed) and a line with what the instrument holds
 currently (an account with one instrument follows the expense's amount until another is typed),
 and a tally "Assigned X of Y"; a credit takes the principal and the
-interest, and either one alone leaves the rest of the expense to the other. Saving is blocked only
+interest, and either one alone leaves the rest of the expense to the other; Insurance takes the
+policy the premium paid (policies that have not ended; the whole expense is the payment, in its
+month, and the server refuses a month outside the policy's months). Saving is blocked only
 for what the server would refuse. Changing to a category of another kind drops what was typed.
 
 A movement in such a category is tagged "Details missing" on the movements list (only when the phone
-is connected) until all of it is said: a savings or goal account, a credit payment whose parts add up, an
+is connected) until all of it is said: a savings or goal account, an insurance policy, a credit payment whose parts add up, an
 investment split that adds up to the expense. The Overview tells which credits have no regular
 payment recorded for this month, from the accounts last read (`CreditDueNotice.svelte`).
 

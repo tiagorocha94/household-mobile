@@ -2,6 +2,7 @@
   import {
     choiceOf,
     payableCredits,
+    payablePolicies,
     usableAccounts,
     type AccountsSnapshot,
     type Instrument,
@@ -52,7 +53,9 @@
         ? usableAccounts(snapshot.goals, person)
         : kind === 'investments'
           ? usableAccounts(snapshot.investments, person)
-          : payableCredits(snapshot.credits),
+          : kind === 'insurance'
+            ? payablePolicies(snapshot.insurance)
+            : payableCredits(snapshot.credits),
   );
   const choice = $derived(choiceOf(accounts));
   const instruments = $derived<readonly Instrument[]>(
@@ -101,7 +104,9 @@
           ? 'detail.goalAccount'
           : kind === 'investments'
             ? 'detail.investmentAccount'
-            : 'detail.credit',
+            : kind === 'insurance'
+              ? 'detail.policy'
+              : 'detail.credit',
     ),
   );
 
