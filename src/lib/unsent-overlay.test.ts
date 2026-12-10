@@ -61,6 +61,7 @@ const snapshot = (): AccountsSnapshot => ({
       outstandingPrincipalCents: 90000,
       progressPct: 10,
       lastPaymentMonth: '2026-11',
+      totalPaidCents: null,
     },
   ],
   due: [

@@ -131,3 +131,19 @@ export function policyGroups(policies: readonly InsurancePolicy[]): {
     ended: policies.filter((p) => p.status === 'ended').sort(byName),
   };
 }
+
+/**
+ * What a credit really cost so far (household-webapp's ADR 024): what was paid on it plus every
+ * premium of the policies that name it, ended ones too. Null when the paid total is not known or no
+ * policy names the credit, so the page says nothing more than it did.
+ */
+export function realCostOf(
+  credit: Credit,
+  policies: readonly InsurancePolicy[],
+): { insuranceCents: number; totalCents: number } | null {
+  if (credit.totalPaidCents === null) return null;
+  const linked = policies.filter((p) => p.credit === credit.name);
+  if (linked.length === 0) return null;
+  const insuranceCents = linked.reduce((total, p) => total + p.totalPaidCents, 0);
+  return { insuranceCents, totalCents: credit.totalPaidCents + insuranceCents };
+}

@@ -136,7 +136,9 @@ function credit(v: unknown): Credit | null {
     ) ||
     !int(v.outstandingPrincipalCents) ||
     !int(v.progressPct) ||
-    !(v.lastPaymentMonth === null || month(v.lastPaymentMonth))
+    !(v.lastPaymentMonth === null || month(v.lastPaymentMonth)) ||
+    // A snapshot kept before the real cost was shown has no total.
+    !(v.totalPaidCents === undefined || v.totalPaidCents === null || int(v.totalPaidCents))
   ) {
     return null;
   }
@@ -144,6 +146,7 @@ function credit(v: unknown): Credit | null {
     id: v.id,
     name: v.name,
     status: v.status,
+    totalPaidCents: v.totalPaidCents ?? null,
     expectedDay: v.expectedDay,
     outstandingPrincipalCents: v.outstandingPrincipalCents,
     progressPct: v.progressPct,
