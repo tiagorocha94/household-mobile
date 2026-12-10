@@ -58,6 +58,8 @@ export interface Credit {
   progressPct: number;
   /** The month of the last payment, or null when none was recorded. */
   lastPaymentMonth: string | null;
+  /** Principal and interest paid so far; null in a snapshot kept before this was read. */
+  totalPaidCents: number | null;
 }
 
 /** The kinds of insurance policy the server knows. */

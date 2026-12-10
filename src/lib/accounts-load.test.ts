@@ -47,6 +47,7 @@ const credit = {
   outstandingPrincipalCents: 90000,
   progressPct: 10,
   lastPaymentMonth: '2026-10',
+  totalPaidCents: 12000,
 };
 const policy = {
   id: 4,

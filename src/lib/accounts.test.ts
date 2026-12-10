@@ -56,6 +56,7 @@ describe('payableCredits', () => {
         outstandingPrincipalCents: 1,
         progressPct: 0,
         lastPaymentMonth: null,
+        totalPaidCents: null,
       },
       {
         id: 2,
@@ -65,6 +66,7 @@ describe('payableCredits', () => {
         outstandingPrincipalCents: 0,
         progressPct: 100,
         lastPaymentMonth: '2026-10',
+        totalPaidCents: null,
       },
     ];
     expect(payableCredits(credits).map((c) => c.id)).toEqual([1]);

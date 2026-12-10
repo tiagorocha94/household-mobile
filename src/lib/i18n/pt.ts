@@ -466,6 +466,7 @@ export const pt: Record<MessageKey, string> = {
   'accounts.recorded': 'registado em {month}',
   'accounts.paidOff': 'Pago',
   'accounts.totalInsurance': 'Pago em seguros',
+  'accounts.realCost': 'Custo real {total}, com {insurance} de seguros',
   'accounts.active': 'Ativas',
   'accounts.ended': 'Terminadas',
   'accounts.policyKind.life': 'Vida',

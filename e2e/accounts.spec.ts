@@ -64,6 +64,7 @@ test.beforeEach(async ({ page }) => {
         outstandingPrincipalCents: 12890000,
         progressPct: 34,
         lastPaymentMonth: '2026-05',
+        totalPaidCents: 5000000,
       },
       {
         id: 6,
@@ -73,6 +74,7 @@ test.beforeEach(async ({ page }) => {
         outstandingPrincipalCents: 0,
         progressPct: 100,
         lastPaymentMonth: '2026-04',
+        totalPaidCents: 800000,
       },
     ],
     due: [
@@ -182,6 +184,13 @@ test.describe('accounts', () => {
     await expect(loan.getByText(/34 % paid/)).toBeVisible();
     await expect(loan.getByText(/due on day 5/)).toBeVisible();
     await expect(loan.getByText('June 2026 not recorded')).toBeVisible();
+    // The policy naming the loan adds its 152,00 of premiums to the real cost.
+    await expect(loan.getByTestId('real-cost')).toContainText(
+      /Real cost.*with.*152,00.*of insurance/,
+    );
+    await expect(
+      page.getByRole('listitem').filter({ hasText: 'Car' }).getByTestId('real-cost'),
+    ).toHaveCount(0);
     await expect(
       page.getByRole('listitem').filter({ hasText: 'Car' }).getByText('Paid off'),
     ).toBeVisible();

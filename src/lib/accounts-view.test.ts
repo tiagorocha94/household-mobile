@@ -8,6 +8,7 @@ import {
   ownershipOf,
   POLICY_KIND_LABELS,
   policyGroups,
+  realCostOf,
   returnPctOf,
   summaryOf,
   totalsOf,
@@ -37,6 +38,7 @@ const credit = (id: number, status: string, outstanding: number): Credit => ({
   outstandingPrincipalCents: outstanding,
   progressPct: 0,
   lastPaymentMonth: null,
+  totalPaidCents: null,
 });
 const policy = (id: number, name: string, status: string, paid: number): InsurancePolicy => ({
   id,
@@ -170,5 +172,29 @@ describe('policyGroups', () => {
 
   it('has a text for every kind', () => {
     expect(Object.keys(POLICY_KIND_LABELS).sort()).toEqual([...POLICY_KINDS].sort());
+  });
+});
+
+describe('realCostOf', () => {
+  const car = { ...credit(1, 'active', 1000), name: 'Car loan', totalPaidCents: 100000 };
+  const cover = (name: string, credit: string | null, paid: number) => ({
+    ...policy(1, name, 'active', paid),
+    credit,
+  });
+
+  it('adds every premium of the policies naming the credit, ended ones too', () => {
+    const ended = { ...cover('Old', 'Car loan', 1200), status: 'ended' };
+    expect(
+      realCostOf(car, [cover('Car cover', 'Car loan', 3800), ended, cover('Health', null, 9900)]),
+    ).toEqual({ insuranceCents: 5000, totalCents: 105000 });
+  });
+
+  it('says nothing when no policy names the credit or the paid total is not known', () => {
+    expect(
+      realCostOf(car, [cover('Health', null, 9900), cover('Home', 'Mortgage', 100)]),
+    ).toBeNull();
+    expect(
+      realCostOf({ ...car, totalPaidCents: null }, [cover('Car cover', 'Car loan', 3800)]),
+    ).toBeNull();
   });
 });

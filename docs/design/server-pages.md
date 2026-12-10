@@ -15,7 +15,7 @@ group header sums up its accounts: Investments show what was added, the value an
 with). An investment account lists its instruments in aligned columns: added, value and return.
 Only your own and the household's accounts can be picked on the form. The records are kept by month, so the pages show months, never days. Credits
 show the part paid, the expected day of the month, and "not recorded" for the credits whose
-payment of this month is still missing (`/credits/due`). Insurance lists the household's policies (`/insurance`, household-webapp's ADR 024), active ones first and ended ones below, each with its kind, insurer, the credit it is linked to, what was paid so far and the last payment month. Policies have no owner, so there are no groups. The page is left out when the server does not run insurance, and a server that has no such endpoint (404) counts as having no policies.
+payment of this month is still missing (`/credits/due`). Insurance lists the household's policies (`/insurance`, household-webapp's ADR 024), active ones first and ended ones below, each with its kind, insurer, the credit it is linked to, what was paid so far and the last payment month. Policies have no owner, so there are no groups. A credit that policies name shows its **real cost** under its numbers: what was paid on it (`totalPaidCents` of `/credits`) plus every premium of those policies, ended ones too (ADR 024). It is left out when no policy names the credit, when the server does not run insurance, or in a snapshot kept before the paid total was read. The page is left out when the server does not run insurance, and a server that has no such endpoint (404) counts as having no policies.
 
 ## Goals from the server
 

@@ -8,6 +8,7 @@
     groupByOwnership,
     POLICY_KIND_LABELS,
     policyGroups,
+    realCostOf,
     returnPctOf,
     summaryOf,
     totalsOf,
@@ -325,6 +326,7 @@
       <ul class="cards">
         {#each shown.credits as credit (credit.id)}
           {@const dueMonth = dueMonthOf(credit, shown)}
+          {@const cost = realCostOf(credit, shown.insurance)}
           <li>
             <div class="line">
               <strong>{credit.name}</strong>
@@ -343,6 +345,14 @@
                 {/if}
               {/if}
             </p>
+            {#if cost !== null}
+              <p class="muted sub" data-testid="real-cost">
+                {t('accounts.realCost', {
+                  total: formatCents(cost.totalCents),
+                  insurance: formatCents(cost.insuranceCents),
+                })}
+              </p>
+            {/if}
             {#if dueMonth !== null}
               <p class="tag">{t('accounts.notRecorded', { month: formatMonth(dueMonth) })}</p>
             {/if}

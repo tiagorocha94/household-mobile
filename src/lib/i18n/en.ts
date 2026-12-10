@@ -460,6 +460,7 @@ export const en = {
   'accounts.recorded': 'recorded for {month}',
   'accounts.paidOff': 'Paid off',
   'accounts.totalInsurance': 'Paid on insurance',
+  'accounts.realCost': 'Real cost {total}, with {insurance} of insurance',
   'accounts.active': 'Active',
   'accounts.ended': 'Ended',
   'accounts.policyKind.life': 'Life',
