@@ -19,7 +19,7 @@ it is now the public `household-webapp`. Its binary and CLI keep the name
 
 | | household-mobile (this repo) | household-webapp |
 |---|---|---|
-| Role | Android app for everyday entry: expenses and incomes, recurring movements, categories, limits, widgets, reminders | Stores all household data for every user: cashflow, goals, savings, investments, credits, budget groups |
+| Role | Android app for everyday entry: expenses and incomes, recurring movements, categories, limits, widgets, reminders | Stores all household data for every user: cashflow, goals, savings, investments, credits, insurance, budget groups |
 | Users | One person per phone, one device each | Several people in one household |
 | Data | Offline first, SQLite on the phone; sends movements one way | Source of truth; owns users, devices, budget groups, goals and accounts |
 | Link | `src/lib/sync/` is the only network code | Sync API (`syncApi: 1`), device tokens, `/api/v1/info` |
@@ -31,9 +31,9 @@ Where the two meet:
 - **Enrolment:** `household-app device add <user> <name>` prints a one-time
   code. The server gives the username, which becomes the person's name in the app.
 - **Reads from the server:** goals, budget by group, own account balance,
-  savings, investments and credits (goal accounts too, for the Objectives detail). Allowed paths are in `READ_PREFIXES`
+  savings, investments, credits and insurance (goal accounts too, for the Objectives detail). Allowed paths are in `READ_PREFIXES`
   (`src/lib/sync/transport.ts`). Decisions are in the server's ADRs 011, 012,
-  015, 018, 019, 021 and 022.
+  015, 018, 019, 021, 022 and 024.
 - **Shared identifiers:** category names must match the server's
   `cashflow_categories.csv` exactly; budget group names come from
   `budget_groups.csv`; the modules the server runs are reported in `/info`.
