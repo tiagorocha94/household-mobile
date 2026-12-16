@@ -79,6 +79,25 @@ no movement lists.
 - The last read is kept on the phone and shown at once, with when it was read, if the
   server cannot be reached.
 
+## Savings, investments, credits and insurance (menu, once connected)
+
+Under **Accounts** in the menu, read from the server and read-only; the last read is
+kept and shown with when it was read. Everyone sees every account.
+
+- **Savings** and **Investments** group the accounts by owner: yours and the
+  household's are open, each other person's is closed until tapped. Savings show the
+  balance; investments show what was added, the value and the return.
+- **Credits** show what was paid, the expected day of the month and a "not recorded"
+  tag when this month's payment is missing. A credit that insurance policies name also
+  shows its **real cost**: what was paid on it plus the insurance paid on those policies.
+- **Insurance** lists the household's policies, active ones first, with the kind,
+  insurer, the credit it is linked to, what was paid and the last payment month. It
+  is not shown when the server does not run insurance.
+- These accounts are filled in from the expense form: for a category the server marks
+  for it, **Where did it go?** asks for the savings or investment account, the credit
+  (principal and interest) or the insurance **Policy** the money paid. Leave it empty
+  and add it later; the movement is saved either way.
+
 ## Budget (menu, once connected)
 
 Under **Household** in the menu, with Goals: how the household spent a month by
