@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
+    "test:categories": "CHECK_SERVER_CATEGORIES=1 vitest run src/lib/categories-server.test.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "e2e": "playwright test"
