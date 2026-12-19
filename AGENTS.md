@@ -61,7 +61,8 @@ Rules for work that touches both:
    never push to it directly. See [docs/workflow.md](docs/workflow.md).
 3. **Commits** use conventional-commit messages and are atomic. The pull request
    is squash merged, so its title becomes the commit on `main` and follows the same
-   format. Keep a pull request to one unit of work with its tests and docs.
+   format. Keep a pull request to one unit of work with its tests and docs, going through the
+   [documentation checklist](docs/workflow.md#documentation-checklist).
 4. A human reviews and merges every pull request. After the agreed checks pass,
    open the pull request and stop: do not merge it. Fix anything red in the same
    pull request.
