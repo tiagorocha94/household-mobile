@@ -27,7 +27,9 @@ sync protocol version).
 
 ## Making a release
 
-1. Make sure `main` is green on the commit to release.
+1. Make sure `main` is green on the commit to release, and that the table in
+   [sync.md](design/sync.md#which-server-release-an-app-release-needs) has a row for
+   this version and the server release it needs.
 2. On a branch named `chore/prepare-vX.Y.Z`, move the version without tagging:
 
    ```
