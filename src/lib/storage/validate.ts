@@ -8,6 +8,7 @@ import {
   validateDetail,
 } from '../movement-detail.ts';
 import { isFrequency } from '../recurring.ts';
+import { normalizeTags } from '../tags.ts';
 import type { MovementDetail } from '../movement-detail.ts';
 import type { NewMovement, NewRecurring } from './types.ts';
 
@@ -31,7 +32,15 @@ export function validateMovement(input: NewMovement): NewMovement {
     ...(input.detail === undefined
       ? {}
       : { detail: validateDetail(input.category, input.amountCents, input.detail) }),
+    ...tagsPart(input.tags),
   };
+}
+
+/** The cleaned tags as a spread: nothing when there are none. Throws for an unusable tag. */
+function tagsPart(tags: readonly string[] | undefined): { tags?: string[] } {
+  if (tags === undefined) return {};
+  const clean = normalizeTags(tags);
+  return clean.length === 0 ? {} : { tags: clean };
 }
 
 /** Checks a recurring movement before it is stored; same rules as a movement, plus its schedule. */

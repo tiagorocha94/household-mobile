@@ -25,6 +25,8 @@ export interface Movement {
   recurringId?: number;
   /** Where the money went, when the person said (movement-detail.ts). Sent with the movement. */
   detail?: MovementDetail;
+  /** Up to 3 tags (tags.ts), lower case and in alphabetical order. Missing means none. */
+  tags?: string[];
 }
 
 /** A movement that repeats every month or every year (docs/design/cashflow.md, "Recurring movements"). */
