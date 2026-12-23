@@ -40,6 +40,17 @@ amounts, never a value now. Each movement it creates, or a pending one that is c
 with that detail when it fits the movement's amount (`detailForCreated`), and without one otherwise,
 so it shows "Details missing" until it is filled in.
 
+## Tags
+
+A movement can carry up to 3 tags, such as `holiday` or `kids` (household-webapp's ADR 025). They are
+stored with the movement (`tags`, a JSON list, migration 8) and follow the server's rules exactly
+(`tags.ts`): trimmed, lower case, inner spaces collapsed, at most 24 characters, no comma, `|` or
+control character, no duplicates, kept in alphabetical order. The storage refuses anything else, so a
+tag the phone keeps is never refused by the server. The tags used before are offered while a tag is
+typed (`listTags`, the most recently used first; `suggestTags` narrows them), so a common tag is never
+typed twice. How tags are sent, and re-sent when an older server gets updated, is in
+[sync.md](sync.md) ("Features"). Recurring movements do not carry tags yet.
+
 ## Showing hidden amounts
 
 While **Hide amounts** is on, the Overview month row has an eye after the next arrow (none
