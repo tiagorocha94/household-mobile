@@ -3,7 +3,8 @@
 // a change: an operation leaves the outbox only when the server confirms it.
 import type { Storage } from '../storage/types.ts';
 import { loadSyncConfig } from './config.ts';
-import { rememberServerModules } from './modules.ts';
+import type { FeatureName } from '../server-features.ts';
+import { rememberServerFeatures, rememberServerModules } from './modules.ts';
 import {
   buildBatch,
   checkInfo,
@@ -77,6 +78,8 @@ export class SyncEngine {
   private revoked = false;
   private incompatible = false;
   private compatible = false;
+  /** What the server said it can do, read with /info before the first batch of a run. */
+  private features: readonly FeatureName[] = [];
   private cancelDebounce: (() => void) | null = null;
   private snapshot: SyncStatus = {
     phase: 'not-configured',
@@ -195,6 +198,7 @@ export class SyncEngine {
       }
       this.compatible = true;
       await rememberServerModules(this.storage, info.body);
+      this.features = await rememberServerFeatures(this.storage, info.body);
     }
 
     let sentCount = 0;
@@ -202,7 +206,7 @@ export class SyncEngine {
     for (let batches = 0; batches < MAX_BATCHES_PER_RUN; batches++) {
       const pending = await this.storage.listPendingOperations(MAX_BATCH);
       if (pending.length === 0) break;
-      const { request, sent } = buildBatch(pending);
+      const { request, sent } = buildBatch(pending, MAX_BATCH, this.features);
       await this.storage.markOperationsAttempted(sent.map((s) => s.syncId));
 
       const answer = await this.transport.send(server, token, request);
