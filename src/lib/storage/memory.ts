@@ -167,6 +167,7 @@ export class MemoryStorage implements Storage {
           amountCents: m.amountCents,
           note: m.note,
           ...(m.detail === undefined ? {} : { detail: m.detail }),
+          ...(m.tags === undefined ? {} : { tags: [...m.tags] }),
         },
       };
     }
@@ -190,6 +191,16 @@ export class MemoryStorage implements Storage {
     return this.operations('pending').flatMap((o) =>
       o.op === 'upsert' && o.movement && !synced.has(o.syncId) ? [{ ...o.movement }] : [],
     );
+  }
+
+  async requeueTaggedMovements(): Promise<number> {
+    let queued = 0;
+    for (const [id, m] of this.movements) {
+      if (m.tags === undefined) continue;
+      this.queue(this.meta.get(id)!.syncId, 'upsert');
+      queued++;
+    }
+    return queued;
   }
 
   async listAttentionOperations(): Promise<PendingOperation[]> {
@@ -232,6 +243,13 @@ export class MemoryStorage implements Storage {
       .filter((m) => m.category === category && m.note !== null)
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id));
     return [...new Set(newestFirst.map((m) => m.note as string))].slice(0, limit);
+  }
+
+  async listTags(limit = 200): Promise<string[]> {
+    const newestFirst = [...this.movements.values()]
+      .filter((m) => m.tags !== undefined)
+      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id));
+    return [...new Set(newestFirst.flatMap((m) => m.tags as string[]))].slice(0, limit);
   }
 
   async listRecurring(): Promise<Recurring[]> {

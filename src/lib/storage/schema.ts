@@ -146,6 +146,12 @@ CREATE TABLE pending_recurring (
     version: 7,
     sql: 'ALTER TABLE recurring ADD COLUMN detail TEXT;',
   },
+  {
+    // Tags on a movement (up to 3, see tags.ts), as a JSON list. Empty for every movement that
+    // exists: nothing was tagged.
+    version: 8,
+    sql: 'ALTER TABLE movements ADD COLUMN tags TEXT;',
+  },
 ];
 
 /** The schema version a fully migrated database has. */

@@ -9,6 +9,8 @@ export const GOALS_CACHE_KEY = 'goals.cache';
 /** The savings, investment accounts and credits last read from the server (accounts-load.ts). */
 /** Which modules the server runs, as last said (see ../server-modules.ts). */
 export const MODULES_KEY = 'server.modules';
+/** The optional features the server listed in its last /info answer (a JSON list), or ''. */
+export const FEATURES_KEY = 'server.features';
 
 export const ACCOUNTS_CACHE_KEY = 'accounts.cache';
 export const BUDGET_CACHE_KEY = 'budget.cache';
@@ -76,4 +78,5 @@ export async function clearSyncConfig(storage: Storage): Promise<void> {
   await storage.setSetting(BALANCE_CACHE_KEY, '');
   await storage.setSetting(ACCOUNTS_CACHE_KEY, '');
   await storage.setSetting(MODULES_KEY, '');
+  await storage.setSetting(FEATURES_KEY, '');
 }

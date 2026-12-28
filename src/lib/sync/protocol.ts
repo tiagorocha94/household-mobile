@@ -2,6 +2,7 @@
 // docs/modules/cashflow/sync.md describe them. Pure: it builds and reads
 // messages and never sends anything.
 import { detailKindRuns, toWireDetail, type WireDetail } from '../movement-detail.ts';
+import type { FeatureName } from '../server-features.ts';
 import type { PendingOperation } from '../storage/types.ts';
 
 /** The sync protocol version this app speaks (`syncApi` in the server's /info). */
@@ -19,6 +20,7 @@ type WireOperation =
       amountCents: number;
       description: string;
       detail?: WireDetail;
+      tags?: string[];
     }
   | { op: 'delete'; syncId: string };
 
@@ -37,10 +39,15 @@ export type OperationOutcome =
   | { kind: 'ok'; syncId: string; version: number }
   | { kind: 'rejected'; syncId: string; version: number; reason: string };
 
-/** Turns the oldest pending operations, at most `max`, into one request. */
+/**
+ * Turns the oldest pending operations, at most `max`, into one request. `features` are what the
+ * server said it can do: tags are sent (an empty list too, which clears them) only to a server that
+ * lists `tags`, because an older one ignores the field and still answers ok.
+ */
 export function buildBatch(
   pending: PendingOperation[],
   max: number = MAX_BATCH,
+  features: readonly FeatureName[] = [],
 ): { request: SyncRequest; sent: SentOperation[] } {
   const chosen = pending.slice(0, max);
   const operations = chosen.map((p): WireOperation => {
@@ -56,6 +63,7 @@ export function buildBatch(
       ...(p.movement.detail && detailKindRuns(p.movement.detail.kind)
         ? { detail: toWireDetail(p.movement.detail) }
         : {}),
+      ...(features.includes('tags') ? { tags: p.movement.tags ?? [] } : {}),
     };
   });
   return {

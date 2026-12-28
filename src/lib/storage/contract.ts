@@ -221,6 +221,69 @@ export function describeStorage(name: string, create: () => Promise<Storage>): v
       });
     });
 
+    describe('tags', () => {
+      it('keeps cleaned, sorted tags with the movement, and reads them back', async () => {
+        const s = await create();
+        const added = await s.addMovement(input({ tags: [' Kids', 'holiday', 'KIDS'] }));
+        expect(added.tags).toEqual(['holiday', 'kids']);
+        expect((await s.getMovement(added.id))?.tags).toEqual(['holiday', 'kids']);
+        expect((await s.listMovements('2026-03'))[0].tags).toEqual(['holiday', 'kids']);
+        expect((await s.listMovementsBetween('2026-03', '2026-03'))[0].tags).toEqual([
+          'holiday',
+          'kids',
+        ]);
+      });
+
+      it('has no tags key for a movement that has none, also when given an empty list', async () => {
+        const s = await create();
+        const none = await s.addMovement(input());
+        const empty = await s.addMovement(input({ tags: [] }));
+        for (const m of [none, empty]) {
+          expect(m).not.toHaveProperty('tags');
+          expect(await s.getMovement(m.id)).not.toHaveProperty('tags');
+        }
+      });
+
+      it('changes and removes tags when the movement is edited', async () => {
+        const s = await create();
+        const m = await s.addMovement(input({ tags: ['a'] }));
+        expect((await s.updateMovement(m.id, input({ tags: ['b', 'c'] }))).tags).toEqual([
+          'b',
+          'c',
+        ]);
+        const cleared = await s.updateMovement(m.id, input());
+        expect(cleared).not.toHaveProperty('tags');
+        expect(await s.getMovement(m.id)).not.toHaveProperty('tags');
+      });
+
+      it('refuses more than three tags and an unusable tag, storing nothing', async () => {
+        const s = await create();
+        await expect(s.addMovement(input({ tags: ['a', 'b', 'c', 'd'] }))).rejects.toThrow(/tags/);
+        await expect(s.addMovement(input({ tags: ['a,b'] }))).rejects.toThrow(/invalid tag/);
+        await expect(s.addMovement(input({ tags: ['x'.repeat(25)] }))).rejects.toThrow(/too-long/);
+        expect(await s.listMovements('2026-03')).toEqual([]);
+      });
+
+      it('lists the tags used, the most recently used first, each once', async () => {
+        const s = await create();
+        await s.addMovement(input({ date: '2026-03-01', tags: ['holiday', 'kids'] }));
+        await s.addMovement(input({ date: '2026-03-20', tags: ['house'] }));
+        await s.addMovement(input({ date: '2026-03-10', tags: ['kids', 'school'] }));
+        await s.addMovement(input({ date: '2026-03-25' }));
+        expect(await s.listTags()).toEqual(['house', 'kids', 'school', 'holiday']);
+        expect(await s.listTags(2)).toEqual(['house', 'kids']);
+      });
+
+      it('stops listing a tag that no movement has any more', async () => {
+        const s = await create();
+        const m = await s.addMovement(input({ tags: ['gone'] }));
+        await s.updateMovement(m.id, input({ tags: ['kept'] }));
+        expect(await s.listTags()).toEqual(['kept']);
+        await s.deleteMovement(m.id);
+        expect(await s.listTags()).toEqual([]);
+      });
+    });
+
     describe('notes', () => {
       it('lists the distinct notes of a category, newest first', async () => {
         const s = await create();
@@ -781,6 +844,48 @@ export function describeStorage(name: string, create: () => Promise<Storage>): v
         expect(op.syncId).toBe(first.syncId);
         expect(op.version).toBeGreaterThan(first.version);
         expect(op.movement).toMatchObject({ amountCents: 3000, note: 'Final' });
+      });
+
+      it('carries the tags of the movement, and none when it has none', async () => {
+        const s = await create();
+        await s.addMovement(input({ amountCents: 1, tags: ['kids', 'holiday'] }));
+        await s.addMovement(input({ amountCents: 2 }));
+        const [tagged, plain] = await s.listPendingOperations(10);
+        expect(tagged.movement?.tags).toEqual(['holiday', 'kids']);
+        expect(plain.movement).not.toHaveProperty('tags');
+      });
+
+      it('queues the tagged movements again, once each, with a newer version', async () => {
+        const s = await create();
+        const a = await s.addMovement(input({ amountCents: 1, tags: ['a'] }));
+        await s.addMovement(input({ amountCents: 2 }));
+        await s.addMovement(input({ amountCents: 3, tags: ['b'] }));
+        for (const op of await s.listPendingOperations(10)) {
+          await s.markOperationsAttempted([op.syncId]);
+          await s.acknowledgeOperation(op.syncId, op.version);
+        }
+        expect(await s.countOperations()).toEqual({ pending: 0, attention: 0 });
+
+        expect(await s.requeueTaggedMovements()).toBe(2);
+        const ops = await s.listPendingOperations(10);
+        expect(ops.map((o) => o.movement?.amountCents)).toEqual([1, 3]);
+        expect(ops.every((o) => o.op === 'upsert' && o.status === 'pending')).toBe(true);
+        expect(ops[0].movement?.tags).toEqual(['a']);
+
+        // Queued twice it is still one operation, and a delete meanwhile still wins.
+        await s.requeueTaggedMovements();
+        expect(await s.listPendingOperations(10)).toHaveLength(2);
+        await s.deleteMovement(a.id);
+        expect((await s.listPendingOperations(10)).map((o) => o.op)).toEqual(['delete', 'upsert']);
+      });
+
+      it('queues nothing again when no movement has tags', async () => {
+        const s = await create();
+        await s.addMovement(input());
+        const [op] = await s.listPendingOperations(10);
+        await s.acknowledgeOperation(op.syncId, op.version);
+        expect(await s.requeueTaggedMovements()).toBe(0);
+        expect(await s.countOperations()).toEqual({ pending: 0, attention: 0 });
       });
 
       it('lists the oldest first, and an edit does not change the order', async () => {

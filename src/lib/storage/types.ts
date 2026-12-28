@@ -10,6 +10,8 @@ export interface NewMovement {
   note: string | null;
   /** Where the money went; missing says nothing about it. */
   detail?: MovementDetail;
+  /** Up to 3 tags; missing or empty means none. Cleaned and sorted when stored. */
+  tags?: string[];
 }
 
 /** A movement and the instant it was first saved. */
@@ -45,6 +47,8 @@ export interface SyncMovementData {
   note: string | null;
   /** Where the money went, when the person said; missing leaves what the server has. */
   detail?: MovementDetail | null;
+  /** The movement's tags; missing means none. Sent only to a server that lists `tags` as a feature. */
+  tags?: string[];
 }
 
 /**
@@ -98,6 +102,11 @@ export interface Storage {
    * suggest a note while it is typed.
    */
   listNotes(category: string, limit?: number): Promise<string[]>;
+  /**
+   * The distinct tags used by any movement, the most recently used first (newest movement date,
+   * then newest id), at most `limit`. Used to suggest a tag while it is typed.
+   */
+  listTags(limit?: number): Promise<string[]>;
 
   // Recurring movements. They are never sent to the server; the movements they
   // create are ordinary movements and are queued and sent like any other.
@@ -161,6 +170,12 @@ export interface Storage {
    * read from the server.
    */
   listUnsentNewMovements(): Promise<SyncMovementData[]>;
+  /**
+   * Queues an upsert again for every movement that has tags, so a server that has just started
+   * to support tags gets them (it ignored them before). Movements already queued stay one
+   * operation with a newer version. Returns how many movements were queued.
+   */
+  requeueTaggedMovements(): Promise<number>;
   /** Operations the server refused (status `attention`), oldest first. */
   listAttentionOperations(): Promise<PendingOperation[]>;
   /** How many operations wait to be sent and how many need attention. */

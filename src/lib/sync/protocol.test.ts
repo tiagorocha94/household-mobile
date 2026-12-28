@@ -52,6 +52,41 @@ describe('buildBatch and the modules of the server', () => {
   });
 });
 
+describe('buildBatch and the features of the server', () => {
+  const tagged = upsert(1, {
+    movement: {
+      date: '2026-03-05',
+      category: 'dining',
+      amountCents: 900,
+      note: null,
+      tags: ['kids'],
+    },
+  });
+  const untagged = upsert(2);
+
+  it('sends the tags to a server that lists the tags feature', () => {
+    const operations = buildBatch([tagged], undefined, ['tags']).request.operations;
+    expect(operations[0]).toMatchObject({ tags: ['kids'] });
+  });
+
+  it('sends an empty list for a movement without tags, so removing the last tag is saved', () => {
+    const operations = buildBatch([untagged], undefined, ['tags']).request.operations;
+    expect(operations[0]).toMatchObject({ tags: [] });
+  });
+
+  it('leaves tags out when the server does not list the feature, as an older one would ignore them', () => {
+    for (const features of [undefined, []] as const) {
+      const [operation] = buildBatch([tagged], undefined, features).request.operations;
+      expect(operation).not.toHaveProperty('tags');
+    }
+  });
+
+  it('never puts tags on a delete', () => {
+    const [operation] = buildBatch([del(3, 1)], undefined, ['tags']).request.operations;
+    expect(operation).toEqual({ op: 'delete', syncId: expect.any(String) });
+  });
+});
+
 describe('buildBatch', () => {
   it('writes upserts and deletes the way the server reads them', () => {
     const { request, sent } = buildBatch([upsert(1, { version: 3 }), del(2, 2)]);

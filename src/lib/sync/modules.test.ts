@@ -2,7 +2,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { setServerModules, serverModules } from '../server-modules.ts';
 import { MemoryStorage } from '../storage/memory.ts';
 import { clearSyncConfig, GOALS_CACHE_KEY, saveSyncConfig } from './config.ts';
-import { loadServerModules, refreshServerModules, rememberServerModules } from './modules.ts';
+import {
+  loadServerModules,
+  refreshServerModules,
+  rememberServerFeatures,
+  rememberServerModules,
+} from './modules.ts';
+import { FEATURES_KEY } from './config.ts';
 import type { InfoResult } from './responses.ts';
 
 afterEach(() => setServerModules(null));
@@ -99,5 +105,91 @@ describe('disconnecting', () => {
     await rememberServerModules(storage, { modules: ['cashflow'] });
     await clearSyncConfig(storage);
     expect(await loadServerModules(storage)).toBeNull();
+  });
+});
+
+describe('rememberServerFeatures', () => {
+  const tagged = (storage: MemoryStorage) =>
+    storage.addMovement({
+      date: '2026-03-10',
+      category: 'dining',
+      amountCents: 100,
+      note: null,
+      tags: ['kids'],
+    });
+  const acknowledgeAll = async (storage: MemoryStorage) => {
+    for (const op of await storage.listPendingOperations(10)) {
+      await storage.acknowledgeOperation(op.syncId, op.version);
+    }
+  };
+
+  it('keeps the features the server lists, and none for an older server', async () => {
+    const storage = new MemoryStorage();
+    expect(await rememberServerFeatures(storage, { features: ['tags', 'unknown'] })).toEqual([
+      'tags',
+    ]);
+    expect(await storage.getSetting(FEATURES_KEY)).toBe('["tags"]');
+    expect(await rememberServerFeatures(storage, { version: 'v0.4.0', syncApi: 1 })).toEqual([]);
+    expect(await storage.getSetting(FEATURES_KEY)).toBe('');
+  });
+
+  it('queues the tagged movements again the first time the server lists tags', async () => {
+    const storage = new MemoryStorage();
+    await tagged(storage);
+    await acknowledgeAll(storage);
+    await rememberServerFeatures(storage, { version: 'v0.4.0', syncApi: 1 });
+    expect(await storage.countOperations()).toEqual({ pending: 0, attention: 0 });
+
+    await rememberServerFeatures(storage, { features: ['tags'] });
+    expect((await storage.listPendingOperations(10)).map((o) => o.movement?.tags)).toEqual([
+      ['kids'],
+    ]);
+  });
+
+  it('does not queue them again while the server keeps listing tags', async () => {
+    const storage = new MemoryStorage();
+    await tagged(storage);
+    await rememberServerFeatures(storage, { features: ['tags'] });
+    await acknowledgeAll(storage);
+    await rememberServerFeatures(storage, { features: ['tags'] });
+    expect(await storage.countOperations()).toEqual({ pending: 0, attention: 0 });
+  });
+
+  it('queues them again if the server lost the feature and then got it back', async () => {
+    const storage = new MemoryStorage();
+    await tagged(storage);
+    await rememberServerFeatures(storage, { features: ['tags'] });
+    await acknowledgeAll(storage);
+    await rememberServerFeatures(storage, {});
+    await rememberServerFeatures(storage, { features: ['tags'] });
+    expect(await storage.countOperations()).toEqual({ pending: 1, attention: 0 });
+  });
+
+  it('is forgotten with the server', async () => {
+    const storage = new MemoryStorage();
+    await rememberServerFeatures(storage, { features: ['tags'] });
+    await clearSyncConfig(storage);
+    expect(await storage.getSetting(FEATURES_KEY)).toBe('');
+  });
+});
+
+describe('refreshServerModules and the features', () => {
+  it('also keeps the features, so a tagged movement is queued when the app opens', async () => {
+    const storage = await connected();
+    await storage.addMovement({
+      date: '2026-03-10',
+      category: 'dining',
+      amountCents: 100,
+      note: null,
+      tags: ['kids'],
+    });
+    for (const op of await storage.listPendingOperations(10)) {
+      await storage.acknowledgeOperation(op.syncId, op.version);
+    }
+    await refreshServerModules(
+      storage,
+      answering({ kind: 'ok', body: { modules: ['cashflow'], features: ['tags'] } }),
+    );
+    expect(await storage.countOperations()).toEqual({ pending: 1, attention: 0 });
   });
 });

@@ -1,4 +1,5 @@
 import { detailForCreated, parseDetail, type MovementDetail } from '../movement-detail.ts';
+import { parseTags, tagsJson } from '../tags.ts';
 import { dueDates, nextDueAfterEdit } from '../recurring.ts';
 import { today as localToday } from '../date.ts';
 import type { Movement, Pending, Recurring } from '../types.ts';
@@ -45,7 +46,14 @@ interface MovementRow {
   note: string | null;
   recurring_id: number | null;
   detail: string | null;
+  tags: string | null;
 }
+
+/** The tags kept as JSON, as a spread; nothing when there are none or they cannot be understood. */
+const tagsOf = (json: unknown): { tags?: string[] } => {
+  const tags = parseTags(json);
+  return tags.length === 0 ? {} : { tags };
+};
 
 /** The detail as the JSON that is kept; null for none. */
 const detailJson = (detail: MovementDetail | undefined): string | null =>
@@ -71,6 +79,7 @@ const toMovement = (row: Record<string, unknown>): Movement => {
     amountCents: Number(r.amount_cents),
     note: r.note,
     ...detailOf(r.detail),
+    ...tagsOf(r.tags),
     ...(r.recurring_id === null || r.recurring_id === undefined
       ? {}
       : { recurringId: Number(r.recurring_id) }),
@@ -94,7 +103,7 @@ const toRecurring = (row: Record<string, unknown>): Recurring => ({
 const RECURRING_COLUMNS =
   'id, category, amount_cents, note, frequency, start_date, next_due, end_date, active, auto, detail';
 
-const COLUMNS = 'id, date, category, amount_cents, note, recurring_id, detail';
+const COLUMNS = 'id, date, category, amount_cents, note, recurring_id, detail, tags';
 
 const toOperation = (row: Record<string, unknown>): PendingOperation | null => {
   const op = String(row.op) as PendingOperation['op'];
@@ -118,12 +127,13 @@ const toOperation = (row: Record<string, unknown>): PendingOperation | null => {
       amountCents: Number(row.amount_cents),
       note: row.note === null || row.note === undefined ? null : String(row.note),
       ...detailOf(row.detail),
+      ...tagsOf(row.tags),
     },
   };
 };
 
 const OPERATIONS = `SELECT o.sync_id, o.op, o.version, o.status, o.reason,
-  m.date, m.category, m.amount_cents, m.note, m.detail
+  m.date, m.category, m.amount_cents, m.note, m.detail, m.tags
   FROM sync_outbox o LEFT JOIN movements m ON m.sync_id = o.sync_id`;
 
 /** Makes a random UUID; the phone's WebView and Node both have crypto.randomUUID. */
@@ -201,8 +211,18 @@ export class SqliteStorage implements Storage {
     const syncId = this.newSyncId();
     await this.db.batch([
       {
-        sql: 'INSERT INTO movements (sync_id, date, category, amount_cents, note, detail, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        params: [syncId, m.date, m.category, m.amountCents, m.note, detailJson(m.detail), at, at],
+        sql: 'INSERT INTO movements (sync_id, date, category, amount_cents, note, detail, tags, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        params: [
+          syncId,
+          m.date,
+          m.category,
+          m.amountCents,
+          m.note,
+          detailJson(m.detail),
+          tagsJson(m.tags),
+          at,
+          at,
+        ],
       },
       {
         sql: "INSERT INTO sync_outbox (sync_id, op, version, queued_at) VALUES (?, 'upsert', 1, ?)",
@@ -220,8 +240,17 @@ export class SqliteStorage implements Storage {
     const at = this.now();
     await this.db.batch([
       {
-        sql: 'UPDATE movements SET date = ?, category = ?, amount_cents = ?, note = ?, detail = ?, updated_at = ? WHERE id = ?',
-        params: [m.date, m.category, m.amountCents, m.note, detailJson(m.detail), at, id],
+        sql: 'UPDATE movements SET date = ?, category = ?, amount_cents = ?, note = ?, detail = ?, tags = ?, updated_at = ? WHERE id = ?',
+        params: [
+          m.date,
+          m.category,
+          m.amountCents,
+          m.note,
+          detailJson(m.detail),
+          tagsJson(m.tags),
+          at,
+          id,
+        ],
       },
       {
         // One outbox row per movement: a repeated edit raises its version and
@@ -268,6 +297,18 @@ export class SqliteStorage implements Storage {
       [category, limit],
     );
     return rows.map((r) => String(r.note));
+  }
+
+  async listTags(limit = 200): Promise<string[]> {
+    const rows = await this.db.all(
+      'SELECT tags FROM movements WHERE tags IS NOT NULL ORDER BY date DESC, id DESC',
+    );
+    const used = new Set<string>();
+    for (const row of rows) {
+      for (const tag of parseTags(row.tags)) used.add(tag);
+      if (used.size >= limit) break;
+    }
+    return [...used].slice(0, limit);
   }
 
   async listRecurring(): Promise<Recurring[]> {
@@ -515,6 +556,18 @@ export class SqliteStorage implements Storage {
       const op = toOperation(row);
       return op?.movement ? [op.movement] : [];
     });
+  }
+
+  async requeueTaggedMovements(): Promise<number> {
+    const rows = await this.db.all('SELECT id FROM movements WHERE tags IS NOT NULL');
+    await this.db.run(
+      `INSERT INTO sync_outbox (sync_id, op, version, queued_at)
+       SELECT sync_id, 'upsert', 1, ? FROM movements WHERE tags IS NOT NULL
+       ON CONFLICT(sync_id) DO UPDATE SET
+         op = 'upsert', version = version + 1, status = 'pending', reason = NULL`,
+      [this.now()],
+    );
+    return rows.length;
   }
 
   async listAttentionOperations(): Promise<PendingOperation[]> {

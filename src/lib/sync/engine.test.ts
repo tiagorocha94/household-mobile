@@ -175,6 +175,53 @@ describe('SyncEngine', () => {
     });
   });
 
+  describe('tags', () => {
+    const tag = (cents: number, tags: string[]) =>
+      f.storage.addMovement({
+        date: '2026-03-10',
+        category: 'dining',
+        amountCents: cents,
+        note: null,
+        tags,
+      });
+
+    it('leaves the tags out for a server that does not list the feature', async () => {
+      await tag(100, ['kids']);
+      await f.engine.run();
+      expect(f.transport.sends[0].operations[0]).not.toHaveProperty('tags');
+    });
+
+    it('sends the tags to a server that lists the feature', async () => {
+      f.transport.infoReply = () => ({
+        kind: 'ok',
+        body: { version: 'v1', syncApi: 1, features: ['tags'] },
+      });
+      await tag(100, ['kids', 'holiday']);
+      await f.engine.run();
+      expect(f.transport.sends[0].operations[0]).toMatchObject({ tags: ['holiday', 'kids'] });
+    });
+
+    it('sends the tags again once an upgraded server lists the feature', async () => {
+      await tag(100, ['kids']);
+      await f.engine.run();
+      expect(f.transport.sends[0].operations[0]).not.toHaveProperty('tags');
+      expect(await f.storage.countOperations()).toEqual({ pending: 0, attention: 0 });
+
+      // The server is updated; the app opens again and the next sync reads /info anew.
+      f.transport.infoReply = () => ({
+        kind: 'ok',
+        body: { version: 'v2', syncApi: 1, features: ['tags'] },
+      });
+      await f.engine.configChanged();
+      await add(f.storage, 50);
+      await f.engine.run();
+
+      const last = f.transport.sends[f.transport.sends.length - 1];
+      // The new movement was queued first; the tagged one is queued again by reading /info.
+      expect(last.operations.map((o) => (o as { tags?: string[] }).tags)).toEqual([[], ['kids']]);
+    });
+  });
+
   describe('refusals', () => {
     it('keeps a refused operation for attention and still acknowledges the rest', async () => {
       await add(f.storage, 1);
