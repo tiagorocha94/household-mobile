@@ -14,6 +14,7 @@ const valid = (over: Partial<FormFields> = {}): FormFields => ({
   amount: '12,50',
   date: '2026-03-10',
   note: '',
+  tags: [],
   ...over,
 });
 
@@ -73,6 +74,7 @@ describe('validateForm', () => {
       amount: '',
       date: '',
       note: '',
+      tags: [],
     });
     expect(r.ok).toBe(false);
     expect(!r.ok && Object.keys(r.errors).sort()).toEqual(['amount', 'category', 'date']);
@@ -95,6 +97,7 @@ describe('initialFields', () => {
       amount: '',
       date: '2026-03-20',
       note: '',
+      tags: [],
     });
     expect(initialFields(null, '2026-03-20', undefined, 'income').direction).toBe('income');
   });
@@ -114,6 +117,7 @@ describe('initialFields', () => {
       amount: '2400,05',
       date: '2026-03-05',
       note: '',
+      tags: [],
     });
   });
 
@@ -149,5 +153,25 @@ describe('centsToInput', () => {
     [123456, '1234,56'],
   ])('shows %i as %s', (cents, text) => {
     expect(centsToInput(cents)).toBe(text);
+  });
+
+  it('carries the chosen tags into the movement, and none when there are none', () => {
+    const withTags = validateForm(valid({ tags: ['kids', 'holiday'] }));
+    expect(withTags.ok && withTags.value.tags).toEqual(['holiday', 'kids']);
+    const without = validateForm(valid());
+    expect(without.ok && without.value).not.toHaveProperty('tags');
+  });
+
+  it('starts an edit with the movement tags and an add with none', () => {
+    expect(initialFields(null, '2026-03-10').tags).toEqual([]);
+    const movement = {
+      id: 1,
+      date: '2026-03-10',
+      category: 'Restaurant',
+      amountCents: 1250,
+      note: null,
+      tags: ['kids'],
+    } as Movement;
+    expect(initialFields(movement, '2026-03-11').tags).toEqual(['kids']);
   });
 });

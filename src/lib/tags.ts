@@ -99,3 +99,22 @@ export function suggestTags(
   }
   return [...starts, ...contains].slice(0, limit);
 }
+
+/** Why a tag could not be added to the ones chosen. */
+export type AddTagProblem = TagProblem | 'full';
+
+/**
+ * Adds the typed text to the chosen tags. Text that is already chosen changes nothing; an unusable
+ * text or a fourth tag is refused with the reason. The result is cleaned and sorted.
+ */
+export function addTag(
+  chosen: readonly string[],
+  text: string,
+): { ok: true; tags: string[] } | { ok: false; problem: AddTagProblem } {
+  const problem = tagProblem(text);
+  if (problem !== null) return { ok: false, problem };
+  const tag = cleanTag(text);
+  if (chosen.includes(tag)) return { ok: true, tags: [...chosen] };
+  if (chosen.length >= MAX_TAGS) return { ok: false, problem: 'full' };
+  return { ok: true, tags: normalizeTags([...chosen, tag]) };
+}

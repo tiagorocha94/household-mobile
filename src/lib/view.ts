@@ -23,6 +23,8 @@ export interface MovementRow {
   recurring: boolean;
   /** The category says where the money went and this movement has not said it (all of it) yet. */
   detailMissing: boolean;
+  /** The movement's tags, alphabetical; empty for none. */
+  tags: string[];
 }
 
 /** One slice of a tab's chart, with how to draw and name it. */
@@ -157,6 +159,7 @@ export function buildMonthView(
       unknownCategory: !categories.some((c) => c.name === m.category),
       recurring: m.recurringId !== undefined,
       detailMissing: detailState(m.category, m.amountCents, m.detail ?? null) === 'missing',
+      tags: m.tags ?? [],
     });
   }
   return view;

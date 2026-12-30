@@ -78,7 +78,7 @@
     if (!pending || !category) return;
     failure = '';
     const result = validateForm(
-      { direction: category.direction, category: category.name, amount, date, note },
+      { direction: category.direction, category: category.name, amount, date, note, tags: [] },
       [category],
     );
     if (!result.ok) {
