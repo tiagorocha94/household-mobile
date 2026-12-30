@@ -26,6 +26,8 @@
   import ConfirmAction from './ConfirmAction.svelte';
   import DateField from './DateField.svelte';
   import NoteField from './NoteField.svelte';
+  import TagsField from './TagsField.svelte';
+  import { addTag, MAX_TAG_LENGTH, MAX_TAGS, type AddTagProblem } from '../lib/tags.ts';
   import Icon from './Icon.svelte';
   import Tabs from './Tabs.svelte';
   import ScreenHeader from './ScreenHeader.svelte';
@@ -118,6 +120,35 @@
 
   // The notes this category has had, for suggestions while the note is typed.
   let notes = $state<string[]>([]);
+  // The tags used before (most recent first), for suggestions while a tag is typed, the text of the
+  // tag being typed, and what was wrong with the last one added.
+  let usedTags = $state<string[]>([]);
+  let tagDraft = $state('');
+  let tagError = $state('');
+
+  $effect(() => {
+    let stale = false;
+    // Only a nicety: without them the field still takes any tag typed.
+    storage.listTags().then(
+      (found) => {
+        if (!stale) usedTags = found;
+      },
+      () => {
+        if (!stale) usedTags = [];
+      },
+    );
+    return () => {
+      stale = true;
+    };
+  });
+
+  const tagProblemText = (problem: AddTagProblem): string =>
+    problem === 'too-long'
+      ? t('form.tagTooLong', { max: MAX_TAG_LENGTH })
+      : problem === 'full'
+        ? t('form.tagsFull', { max: MAX_TAGS })
+        : t('form.tagForbidden');
+
   // Set when a recurring movement created the movement being edited.
   let fromRecurring = $state(false);
   let schedule = $state('');
@@ -238,6 +269,16 @@
   async function submit(event: SubmitEvent) {
     event.preventDefault();
     failure = '';
+    // Text still waiting to become a tag is added now, so Save never loses what was typed.
+    if (tagDraft.trim() !== '') {
+      const added = addTag(fields.tags, tagDraft);
+      if (!added.ok) {
+        tagError = tagProblemText(added.problem);
+        return;
+      }
+      fields.tags = added.tags;
+      tagDraft = '';
+    }
     const result = validateForm(fields, all);
     if (!result.ok) {
       errors = result.errors;
@@ -365,6 +406,14 @@
       {/if}
 
       <NoteField bind:value={fields.note} bind:input={noteInput} {notes} />
+
+      <TagsField
+        bind:tags={fields.tags}
+        bind:draft={tagDraft}
+        used={usedTags}
+        error={tagError}
+        onchange={() => (tagError = '')}
+      />
 
       {#if detailEdit.kind !== null && person !== null}
         {#if detailEdit.accounts}

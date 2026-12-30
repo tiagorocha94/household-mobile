@@ -48,7 +48,12 @@ stored with the movement (`tags`, a JSON list, migration 8) and follow the serve
 control character, no duplicates, kept in alphabetical order. The storage refuses anything else, so a
 tag the phone keeps is never refused by the server. The tags used before are offered while a tag is
 typed (`listTags`, the most recently used first; `suggestTags` narrows them), so a common tag is never
-typed twice. How tags are sent, and re-sent when an older server gets updated, is in
+typed twice. In the add/edit form the field (`TagsField.svelte`) shows the chosen tags as chips inside
+the box with the text input, and one line of suggestions under it that scrolls sideways: the tags used
+before that match what is typed, and "+ Add “text”" for a new one. Enter adds the typed tag (and does
+not save the form); text still waiting when Save is pressed is added first, and refused with a message
+if it is not a valid tag. At 3 tags the input is replaced by a short hint. The movements list shows the
+tags as small chips under the note. How tags are sent, and re-sent when an older server gets updated, is in
 [sync.md](sync.md) ("Features"). Recurring movements do not carry tags yet.
 
 ## Showing hidden amounts

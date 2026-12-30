@@ -4,6 +4,7 @@ import { CATEGORIES, type Category } from './categories.ts';
 import { t } from './i18n/index.ts';
 import { isDay } from './date.ts';
 import { describeParseError, parseEuros } from './money.ts';
+import { normalizeTags } from './tags.ts';
 import type { NewMovement } from './storage/types.ts';
 import type { Direction, Movement } from './types.ts';
 
@@ -17,6 +18,8 @@ export interface FormFields {
   /** `YYYY-MM-DD`. */
   date: string;
   note: string;
+  /** The tags already chosen (cleaned and sorted); the one being typed is not in it yet. */
+  tags: string[];
 }
 
 /** A message per invalid field. */
@@ -49,7 +52,14 @@ export function initialFields(
 ): FormFields {
   if (!movement) {
     const known = categories.find((c) => c.name === category && c.direction === direction);
-    return { direction, category: known ? known.name : null, amount: '', date: day, note: '' };
+    return {
+      direction,
+      category: known ? known.name : null,
+      amount: '',
+      date: day,
+      note: '',
+      tags: [],
+    };
   }
   const known = categories.find((c) => c.name === movement.category);
   return {
@@ -58,6 +68,7 @@ export function initialFields(
     amount: centsToInput(movement.amountCents),
     date: movement.date,
     note: movement.note ?? '',
+    tags: movement.tags ? [...movement.tags] : [],
   };
 }
 
@@ -113,6 +124,7 @@ export function validateForm(
       category: category.name,
       amountCents: amount.cents,
       note: fields.note.trim() === '' ? null : fields.note.trim(),
+      ...(fields.tags.length === 0 ? {} : { tags: normalizeTags(fields.tags) }),
     },
   };
 }

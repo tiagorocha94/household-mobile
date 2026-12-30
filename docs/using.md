@@ -14,7 +14,13 @@ phone; disconnecting removes it.
 
 - **Add** with the + button: category, amount in euros (`12,50`), date and an
   optional note (after two characters it suggests earlier notes of the same
-  category).
+  category), and up to 3 **tags** such as `holiday` or `kids`. Type a tag and press
+  Enter (or tap "+ Add"), or tap one of the tags used before, shown under the field.
+  Tags are saved in lower case; a comma or `|` is not allowed and a tag has at most
+  24 characters. Tap the x on a chip, or Backspace in an empty field, to remove one.
+  Tags are shown under the movement in the list. They reach the server (and its web
+  page) once it is updated to a version that supports them; until then they stay on
+  the phone and are sent as soon as the server can take them.
 - The home screen shows where the month went: the month picker, the Expenses and
   Incomes tabs, a pie chart and one line per category with its amount and share.
   Tap a category to list only its movements. The list icon (or **Movements** in the

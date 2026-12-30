@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addTag,
   cleanTag,
   MAX_TAG_LENGTH,
   MAX_TAGS,
@@ -96,5 +97,26 @@ describe('suggestTags', () => {
 
   it('stops at the limit', () => {
     expect(suggestTags(used, '', [], 2)).toEqual(['holiday', 'kids']);
+  });
+});
+
+describe('addTag', () => {
+  it('adds a cleaned tag and keeps the order', () => {
+    expect(addTag(['kids'], ' Holiday ')).toEqual({ ok: true, tags: ['holiday', 'kids'] });
+  });
+
+  it('changes nothing for a tag that is already chosen, whatever its case', () => {
+    expect(addTag(['kids'], 'KIDS')).toEqual({ ok: true, tags: ['kids'] });
+  });
+
+  it('refuses a fourth tag, but still accepts one already chosen when full', () => {
+    expect(addTag(['a', 'b', 'c'], 'd')).toEqual({ ok: false, problem: 'full' });
+    expect(addTag(['a', 'b', 'c'], 'a')).toEqual({ ok: true, tags: ['a', 'b', 'c'] });
+  });
+
+  it('says why a text is not a tag', () => {
+    expect(addTag([], '  ')).toEqual({ ok: false, problem: 'empty' });
+    expect(addTag([], 'a|b')).toEqual({ ok: false, problem: 'forbidden-character' });
+    expect(addTag([], 'x'.repeat(25))).toEqual({ ok: false, problem: 'too-long' });
   });
 });
