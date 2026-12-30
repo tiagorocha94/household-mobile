@@ -362,6 +362,16 @@ export const pt: Record<MessageKey, string> = {
   'form.amount': 'Valor (€)',
   'form.date': 'Data',
   'form.note': 'Nota (opcional)',
+  'form.tags': 'Etiquetas (opcional)',
+  'form.tagsCount': '{count} de {max}',
+  'form.tagsPlaceholder': 'Adicionar etiqueta',
+  'form.tagsUsed': 'Etiquetas usadas antes',
+  'form.tagsAdd': '+ Adicionar “{tag}”',
+  'form.tagsRemove': 'Remover {tag}',
+  'form.tagsFull': 'No máximo {max} etiquetas. Remova uma para juntar outra.',
+  'form.tagTooLong': 'Uma etiqueta tem no máximo {max} caracteres.',
+  'form.tagForbidden':
+    'Uma etiqueta não pode ter vírgula, barra vertical (|) nem carateres de controlo.',
   'form.duplicate.title': 'Parece duplicado.',
   'form.duplicate.text':
     '{category}, {amount} em {date} já está na lista. Pode guardar este na mesma.',

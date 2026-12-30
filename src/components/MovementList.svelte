@@ -35,6 +35,11 @@
             {/if}
             {row.note ? ` · ${row.note}` : ''}
           </span>
+          {#if row.tags.length > 0}
+            <span class="tags" data-testid="row-tags">
+              {#each row.tags as tag (tag)}<span class="tag">{tag}</span>{/each}
+            </span>
+          {/if}
           {#if connected && row.detailMissing}
             <span class="missing" data-testid="detail-missing">
               <Icon name="triangle-alert" size={14} />{t('detail.missingTag')}
@@ -108,6 +113,26 @@
     color: var(--accent);
     font-weight: 600;
     vertical-align: bottom;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-top: 0.1875rem;
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    height: 1.375rem;
+    padding: 0 0.5rem;
+    border-radius: 0.6875rem;
+    background: color-mix(in srgb, var(--muted) 18%, transparent);
+    color: var(--ink);
+    font-size: 0.75rem;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .missing {
     display: inline-flex;
