@@ -46,6 +46,19 @@ export function filterRows<T extends Pick<MovementRow, 'category'>>(
   return rows.filter((r) => chosen.has(r.category));
 }
 
+/**
+ * The rows that have at least one of the chosen tags; with none chosen, all of them. A row with
+ * two chosen tags is listed once.
+ */
+export function filterByTags<T extends Pick<MovementRow, 'tags'>>(
+  rows: readonly T[],
+  tags: readonly string[],
+): T[] {
+  if (tags.length === 0) return [...rows];
+  const chosen = new Set(tags);
+  return rows.filter((r) => r.tags.some((tag) => chosen.has(tag)));
+}
+
 /** With `on`, only the rows created by a recurring movement; otherwise all of them. */
 export function onlyRecurring<T extends Pick<MovementRow, 'recurring'>>(
   rows: readonly T[],
@@ -69,15 +82,27 @@ export function sortMovementRows<T extends Pick<MovementRow, 'id' | 'date' | 'am
   return [...rows].sort(compare[sort]);
 }
 
-/** What the Movements page lists: the chosen categories, recurring only if asked, in order. */
+/**
+ * What the Movements page lists: the chosen categories and tags (both must hold), recurring only
+ * if asked, in order.
+ */
 export function visibleRows<
-  T extends Pick<MovementRow, 'id' | 'date' | 'amountCents' | 'category' | 'recurring'>,
+  T extends Pick<MovementRow, 'id' | 'date' | 'amountCents' | 'category' | 'recurring' | 'tags'>,
 >(
   rows: readonly T[],
-  view: { selected: readonly string[]; recurringOnly: boolean; sort: MovementSort },
+  view: {
+    selected: readonly string[];
+    /** The tags chosen; missing means none. */
+    tags?: readonly string[];
+    recurringOnly: boolean;
+    sort: MovementSort;
+  },
 ): T[] {
   return sortMovementRows(
-    onlyRecurring(filterRows(rows, view.selected), view.recurringOnly),
+    onlyRecurring(
+      filterByTags(filterRows(rows, view.selected), view.tags ?? []),
+      view.recurringOnly,
+    ),
     view.sort,
   );
 }
@@ -89,17 +114,30 @@ export function visibleRows<
 export function toolsShown(view: {
   simplified: boolean;
   selected: readonly string[];
+  tags?: readonly string[];
   recurringOnly: boolean;
   sort: MovementSort;
 }): boolean {
   return (
-    !view.simplified || view.selected.length > 0 || view.recurringOnly || view.sort !== 'date-desc'
+    !view.simplified ||
+    view.selected.length > 0 ||
+    (view.tags ?? []).length > 0 ||
+    view.recurringOnly ||
+    view.sort !== 'date-desc'
   );
 }
 
 /** The selection with one category added, or removed when it was there. */
 export function toggleCategory(selected: readonly string[], name: string): string[] {
   return selected.includes(name) ? selected.filter((n) => n !== name) : [...selected, name];
+}
+
+/**
+ * The tags the filter offers: every tag used (most recently used first), plus a chosen one that is
+ * no longer used by any movement, so a choice can always be undone.
+ */
+export function tagChoices(used: readonly string[], chosen: readonly string[]): string[] {
+  return [...used, ...chosen.filter((tag) => !used.includes(tag))];
 }
 
 /** The selection with all of `names` added (`on`) or removed; other choices are kept. */
