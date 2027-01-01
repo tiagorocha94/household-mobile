@@ -24,7 +24,9 @@ phone; disconnecting removes it.
 - The home screen shows where the month went: the month picker, the Expenses and
   Incomes tabs, a pie chart and one line per category with its amount and share.
   Tap a category to list only its movements. The list icon (or **Movements** in the
-  menu) opens every movement of the month, where one can be edited or deleted. The
+  menu) opens every movement of the month, where one can be edited or deleted, and
+  filtered by category and by tag (the Filter button; a movement is listed when it has
+  any of the chosen tags). The
   menu button opens every page. The phone's back button returns along the pages
   visited (up to the last 30); a form returns to the page that opened it. With nothing left
   to go back to it shows "Press back again to exit", and pressing it again within two
