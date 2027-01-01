@@ -33,7 +33,11 @@ Where the two meet:
 - **Reads from the server:** goals, budget by group, own account balance,
   savings, investments, credits and insurance (goal accounts too, for the Objectives detail). Allowed paths are in `READ_PREFIXES`
   (`src/lib/sync/transport.ts`). Decisions are in the server's ADRs 011, 012,
-  015, 018, 019, 021, 022 and 024.
+  015, 018, 019, 021, 022, 024 and 025.
+- **Tags:** a movement (and a recurring one) carries up to 3 tags, sent in the
+  sync `tags` field only when `/info` lists `tags` in `features` (ADR 025); the
+  rules are in `src/lib/tags.ts` and must equal the server's `NormalizeTags`.
+  The phone never reads tags back; the web report by tag is server-side only.
 - **Shared identifiers:** category names must match the server's
   `cashflow_categories.csv` exactly; budget group names come from
   `budget_groups.csv`; the modules the server runs are reported in `/info`.
