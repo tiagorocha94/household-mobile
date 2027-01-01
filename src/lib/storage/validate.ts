@@ -69,6 +69,7 @@ export function validateRecurring(input: NewRecurring): NewRecurring {
             input.detail,
           ),
         }),
+    ...tagsPart(input.tags),
     amountCents: withoutAmount ? null : base.amountCents,
     note: base.note,
     frequency: input.frequency,

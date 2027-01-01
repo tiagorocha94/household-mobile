@@ -55,6 +55,8 @@ export interface Recurring {
   auto: boolean;
   /** Where the money goes, as far as it is known beforehand; never has a value now. */
   detail?: MovementDetail;
+  /** The tags each movement it creates starts with (up to 3); missing means none. */
+  tags?: string[];
 }
 
 /**

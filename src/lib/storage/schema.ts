@@ -152,6 +152,11 @@ CREATE TABLE pending_recurring (
     version: 8,
     sql: 'ALTER TABLE movements ADD COLUMN tags TEXT;',
   },
+  {
+    // The tags a recurring movement gives to each movement it creates (same JSON as above).
+    version: 9,
+    sql: 'ALTER TABLE recurring ADD COLUMN tags TEXT;',
+  },
 ];
 
 /** The schema version a fully migrated database has. */
