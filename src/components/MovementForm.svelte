@@ -27,7 +27,7 @@
   import DateField from './DateField.svelte';
   import NoteField from './NoteField.svelte';
   import TagsField from './TagsField.svelte';
-  import { addTag, MAX_TAG_LENGTH, MAX_TAGS, type AddTagProblem } from '../lib/tags.ts';
+  import { commitTagDraft } from '../lib/tag-text.ts';
   import Icon from './Icon.svelte';
   import Tabs from './Tabs.svelte';
   import ScreenHeader from './ScreenHeader.svelte';
@@ -141,13 +141,6 @@
       stale = true;
     };
   });
-
-  const tagProblemText = (problem: AddTagProblem): string =>
-    problem === 'too-long'
-      ? t('form.tagTooLong', { max: MAX_TAG_LENGTH })
-      : problem === 'full'
-        ? t('form.tagsFull', { max: MAX_TAGS })
-        : t('form.tagForbidden');
 
   // Set when a recurring movement created the movement being edited.
   let fromRecurring = $state(false);
@@ -270,15 +263,13 @@
     event.preventDefault();
     failure = '';
     // Text still waiting to become a tag is added now, so Save never loses what was typed.
-    if (tagDraft.trim() !== '') {
-      const added = addTag(fields.tags, tagDraft);
-      if (!added.ok) {
-        tagError = tagProblemText(added.problem);
-        return;
-      }
-      fields.tags = added.tags;
-      tagDraft = '';
+    const committed = commitTagDraft(fields.tags, tagDraft);
+    if (!committed.ok) {
+      tagError = committed.message;
+      return;
     }
+    fields.tags = committed.tags;
+    tagDraft = '';
     const result = validateForm(fields, all);
     if (!result.ok) {
       errors = result.errors;

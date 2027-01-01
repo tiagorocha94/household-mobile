@@ -275,6 +275,8 @@ export const en = {
   'recurringForm.helpMonthly':
     'Repeats on the same day every month; in a shorter month it uses the last day.',
   'recurringForm.helpYearly': 'Repeats on the same day every year.',
+  'recurringForm.tagsHelp':
+    'Every movement this creates starts with these tags. Change them on a movement later if needed.',
   'recurringForm.noteHelp': 'Copied to every movement it creates.',
   'recurringForm.editInfo':
     'Next movement: {date}. Changes apply to future movements only; the ones already created stay as they are.',
