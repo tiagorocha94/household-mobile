@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  filterByTags,
   filterChoices,
   filterRows,
   onlyRecurring,
@@ -8,6 +9,7 @@ import {
   selectedCount,
   setCategories,
   sortMovementRows,
+  tagChoices,
   toggleCategory,
   toolsShown,
   visibleRows,
@@ -142,9 +144,23 @@ describe('onlyRecurring', () => {
 
 describe('visibleRows', () => {
   const rows = [
-    { id: 1, date: '2026-03-01', amountCents: 500, category: 'A', recurring: false },
-    { id: 2, date: '2026-03-02', amountCents: 100, category: 'B', recurring: true },
-    { id: 3, date: '2026-03-03', amountCents: 900, category: 'A', recurring: true },
+    {
+      id: 1,
+      date: '2026-03-01',
+      amountCents: 500,
+      category: 'A',
+      recurring: false,
+      tags: [] as string[],
+    },
+    { id: 2, date: '2026-03-02', amountCents: 100, category: 'B', recurring: true, tags: ['kids'] },
+    {
+      id: 3,
+      date: '2026-03-03',
+      amountCents: 900,
+      category: 'A',
+      recurring: true,
+      tags: ['holiday', 'kids'],
+    },
   ];
 
   it('lists everything, newest first, when nothing is chosen', () => {
@@ -178,5 +194,82 @@ describe('toolsShown', () => {
     expect(toolsShown({ ...simple, selected: ['A'] })).toBe(true);
     expect(toolsShown({ ...simple, recurringOnly: true })).toBe(true);
     expect(toolsShown({ ...simple, sort: 'amount-desc' })).toBe(true);
+  });
+});
+
+describe('filterByTags', () => {
+  const rows = [
+    { id: 1, tags: [] as string[] },
+    { id: 2, tags: ['kids'] },
+    { id: 3, tags: ['holiday', 'kids'] },
+    { id: 4, tags: ['car'] },
+  ];
+
+  it('lists everything when no tag is chosen', () => {
+    expect(filterByTags(rows, []).map((r) => r.id)).toEqual([1, 2, 3, 4]);
+  });
+
+  it('lists the rows that have any of the chosen tags, each once', () => {
+    expect(filterByTags(rows, ['kids']).map((r) => r.id)).toEqual([2, 3]);
+    expect(filterByTags(rows, ['holiday', 'kids']).map((r) => r.id)).toEqual([2, 3]);
+    expect(filterByTags(rows, ['car', 'holiday']).map((r) => r.id)).toEqual([3, 4]);
+  });
+
+  it('never lists a row without tags once a tag is chosen', () => {
+    expect(filterByTags(rows, ['nothing']).map((r) => r.id)).toEqual([]);
+  });
+});
+
+describe('tags in the movements view', () => {
+  const rows = [
+    {
+      id: 1,
+      date: '2026-03-01',
+      amountCents: 500,
+      category: 'A',
+      recurring: false,
+      tags: ['kids'],
+    },
+    {
+      id: 2,
+      date: '2026-03-02',
+      amountCents: 100,
+      category: 'B',
+      recurring: false,
+      tags: ['kids'],
+    },
+    {
+      id: 3,
+      date: '2026-03-03',
+      amountCents: 900,
+      category: 'A',
+      recurring: false,
+      tags: [] as string[],
+    },
+  ];
+
+  it('needs the category and the tag to match together', () => {
+    const view = {
+      selected: ['A'],
+      tags: ['kids'],
+      recurringOnly: false,
+      sort: 'date-desc' as const,
+    };
+    expect(visibleRows(rows, view).map((r) => r.id)).toEqual([1]);
+  });
+
+  it('shows the tools of a simplified view while a tag is chosen, so it can be undone', () => {
+    const base = {
+      simplified: true,
+      selected: [],
+      recurringOnly: false,
+      sort: 'date-desc' as const,
+    };
+    expect(toolsShown(base)).toBe(false);
+    expect(toolsShown({ ...base, tags: ['kids'] })).toBe(true);
+  });
+
+  it('offers the tags used, and a chosen one that is no longer used', () => {
+    expect(tagChoices(['kids', 'car'], ['gone', 'car'])).toEqual(['kids', 'car', 'gone']);
   });
 });

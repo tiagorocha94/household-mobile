@@ -60,6 +60,13 @@ movement it creates starts with them, a confirmed pending movement too (the conf
 field, so it takes the recurring movement's), and they can then be changed on that movement alone.
 Changing the tags of the recurring movement later does not touch movements already created.
 
+The Movements page can be filtered by tag: the filter sheet has a Tags section under the categories
+(every tag used, most recently used first, and a chosen one that no movement has any more so that it
+can be undone). A movement is listed when it has **any** of the chosen tags, and both the category
+and the tag choices must hold when both are used. There is no "no tag" choice. Chosen tags show as
+chips beside the category chips, Reset and "Clear all" clear them too, and the choice lives with the
+category choice (until the menu's Movements entry resets it).
+
 ## Showing hidden amounts
 
 While **Hide amounts** is on, the Overview month row has an eye after the next arrow (none

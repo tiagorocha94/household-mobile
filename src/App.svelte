@@ -88,6 +88,7 @@
   let menuOpen = $state(false);
   // The categories the Movements page lists; set when one is tapped on the home screen.
   let movementsCategories = $state<string[]>([]);
+  let movementsTags = $state<string[]>([]);
   let movementsSort = $state<MovementSort>('date-desc');
   let movementsRecurringOnly = $state(false);
   let language = $state<LanguageChoice>('system');
@@ -233,6 +234,7 @@
   // then lists everything again.
   function resetMovements() {
     movementsCategories = [];
+    movementsTags = [];
     movementsSort = 'date-desc';
     movementsRecurringOnly = false;
   }
@@ -611,6 +613,8 @@
       {categories}
       selected={movementsCategories}
       onselect={(c) => (movementsCategories = c)}
+      tags={movementsTags}
+      ontags={(tags) => (movementsTags = tags)}
       recurringOnly={movementsRecurringOnly}
       onrecurringonly={(on) => (movementsRecurringOnly = on)}
       sort={movementsSort}
@@ -720,6 +724,7 @@
       oncategory={(c) => {
         go({ name: 'movements' });
         movementsCategories = [c];
+        movementsTags = [];
       }}
       {categories}
       hideAmounts={hideAmounts && !revealed}

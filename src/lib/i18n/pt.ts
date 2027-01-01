@@ -32,6 +32,10 @@ export const pt: Record<MessageKey, string> = {
   'filter.hint':
     'Selecionar todas e Limpar só atuam neste separador. As escolhas do outro separador mantêm-se.',
   'filter.reset': 'Repor',
+  'filter.tags': 'Etiquetas',
+  'filter.tagsChosen': '{count} escolhidas',
+  'filter.tagsHint': 'Mostra os movimentos que têm alguma das etiquetas escolhidas.',
+  'filter.tagsNone': 'Ainda não foi usada nenhuma etiqueta.',
   'filter.show': 'Mostrar {count} movimentos',
   'filter.showOne': 'Mostrar 1 movimento',
   'movements.count': '{count} movimentos',

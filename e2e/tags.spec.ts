@@ -114,4 +114,65 @@ test.describe('tags', () => {
     await expect(page.getByRole('heading', { name: 'Movements', exact: true })).toBeVisible();
     await expect(page.getByTestId('row-tags')).toHaveCount(0);
   });
+
+  test.describe('filter', () => {
+    /** Saves a movement of the category with the given tags (typed and added one by one). */
+    async function save(page: Page, category: string, amount: string, tagList: string[]) {
+      await page.getByRole('button', { name: 'Add expense' }).click();
+      await page.getByRole('radio', { name: category, exact: true }).click();
+      await page.getByLabel('Amount (€)').fill(amount);
+      await page.getByLabel('Date').fill('2026-03-01');
+      for (const tag of tagList) {
+        await page.getByLabel('Tags (optional)').fill(tag);
+        await page.getByLabel('Tags (optional)').press('Enter');
+      }
+      await page.getByRole('button', { name: 'Save' }).click();
+    }
+
+    test('lists the movements that have any of the chosen tags, and clears them again', async ({
+      page,
+    }) => {
+      await save(page, 'Groceries', '10', ['kids']);
+      await save(page, 'Groceries', '20', ['holiday', 'kids']);
+      await save(page, 'Groceries', '30', ['car']);
+      await save(page, 'Groceries', '40', []);
+      await showList(page);
+      await expect(page.getByTestId('movement-totals')).toContainText('4 movements');
+
+      await page.getByRole('button', { name: 'Filter' }).click();
+      const sheet = page.getByRole('dialog');
+      // Every tag used is offered; "No tag" is not.
+      for (const tag of ['kids', 'holiday', 'car']) {
+        await expect(sheet.getByRole('button', { name: tag, exact: true })).toBeVisible();
+      }
+      await expect(sheet.getByRole('button', { name: /no tag/i })).toHaveCount(0);
+
+      await sheet.getByRole('button', { name: 'kids', exact: true }).click();
+      await expect(sheet.getByText('1 chosen')).toBeVisible();
+      await expect(sheet.getByRole('button', { name: 'Show 2 movements' })).toBeVisible();
+      await sheet.getByRole('button', { name: 'holiday', exact: true }).click();
+      // A movement with both chosen tags is listed once.
+      await expect(sheet.getByRole('button', { name: 'Show 2 movements' })).toBeVisible();
+      await sheet.getByRole('button', { name: 'Show 2 movements' }).click();
+
+      await expect(page.getByTestId('movement-totals')).toContainText('2 movements');
+      await expect(page.getByTestId('tag-filter-chip')).toHaveCount(2);
+
+      await page.getByRole('button', { name: 'Remove holiday' }).click();
+      await page.getByRole('button', { name: 'Remove kids' }).click();
+      await expect(page.getByTestId('movement-totals')).toContainText('4 movements');
+    });
+
+    test('Reset in the sheet clears the tags too', async ({ page }) => {
+      await save(page, 'Groceries', '10', ['kids']);
+      await save(page, 'Groceries', '20', []);
+      await showList(page);
+      await page.getByRole('button', { name: 'Filter' }).click();
+      const sheet = page.getByRole('dialog');
+      await sheet.getByRole('button', { name: 'kids', exact: true }).click();
+      await expect(sheet.getByRole('button', { name: 'Show 1 movement' })).toBeVisible();
+      await sheet.getByRole('button', { name: 'Reset' }).click();
+      await expect(sheet.getByRole('button', { name: 'Show 2 movements' })).toBeVisible();
+    });
+  });
 });

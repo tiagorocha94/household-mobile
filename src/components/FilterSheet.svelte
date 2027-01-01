@@ -4,6 +4,7 @@
     filterChoices,
     selectedCount,
     setCategories,
+    tagChoices,
     toggleCategory,
   } from '../lib/movement-filter.ts';
   import type { Category } from '../lib/categories.ts';
@@ -20,9 +21,17 @@
     /** How many movements the current choice lists, for the confirm button. */
     matching: number;
     onchange: (selected: string[]) => void;
+    /** The tags chosen; a movement is listed when it has any of them. */
+    tags: readonly string[];
+    /** Every tag used, the most recently used first. */
+    usedTags: readonly string[];
+    ontags: (tags: string[]) => void;
     onclose: () => void;
   }
-  let { categories, selected, matching, onchange, onclose }: Props = $props();
+  let { categories, selected, matching, onchange, tags, usedTags, ontags, onclose }: Props =
+    $props();
+
+  const tagOptions = $derived(tagChoices(usedTags, tags));
 
   // Which type's categories are on show; the choices of both types are kept.
   let tab = $state<Direction>('expense');
@@ -83,8 +92,47 @@
   </ul>
   <p class="muted small hint">{t('filter.hint')}</p>
 
+  <section class="tags" aria-labelledby="filter-tags">
+    <div class="bar">
+      <h3 id="filter-tags">{t('filter.tags')}</h3>
+      {#if tags.length > 0}
+        <span class="actions">
+          <span class="muted small">{t('filter.tagsChosen', { count: tags.length })}</span>
+          <button class="link" type="button" onclick={() => ontags([])}>
+            {t('filter.clear')}
+          </button>
+        </span>
+      {/if}
+    </div>
+    {#if tagOptions.length === 0}
+      <p class="muted small">{t('filter.tagsNone')}</p>
+    {:else}
+      <ul class="tagrow">
+        {#each tagOptions as tag (tag)}
+          <li>
+            <button
+              type="button"
+              class="chip"
+              class:on={tags.includes(tag)}
+              aria-pressed={tags.includes(tag)}
+              onclick={() => ontags(toggleCategory(tags, tag))}>{tag}</button
+            >
+          </li>
+        {/each}
+      </ul>
+      <p class="muted small hint">{t('filter.tagsHint')}</p>
+    {/if}
+  </section>
+
   {#snippet footer()}
-    <button class="btn" type="button" onclick={() => onchange([])}>{t('filter.reset')}</button>
+    <button
+      class="btn"
+      type="button"
+      onclick={() => {
+        onchange([]);
+        ontags([]);
+      }}>{t('filter.reset')}</button
+    >
     <button class="btn btn-primary grow" type="button" onclick={onclose}>
       {t(matching === 1 ? 'filter.showOne' : 'filter.show', { count: matching })}
     </button>
@@ -104,6 +152,7 @@
   }
   .actions {
     display: flex;
+    align-items: center;
     flex: none;
   }
   .link {
@@ -146,6 +195,42 @@
     min-height: 0;
     padding: 0;
     accent-color: var(--accent);
+  }
+  .tags h3 {
+    margin: var(--space-3) 0 0;
+    font-size: 1rem;
+  }
+  /* The category rows have a rule under each; the tag chips are not rows. */
+  .actions .small {
+    margin: 0;
+  }
+  .tagrow li {
+    border-bottom: 0;
+  }
+  .tagrow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    list-style: none;
+    margin: var(--space-2) 0 0;
+    padding: 0;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    height: 2.125rem;
+    padding: 0 0.625rem;
+    border: 1px solid var(--rule);
+    border-radius: 1.0625rem;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.9375rem;
+  }
+  .chip.on {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    font-weight: 600;
   }
   .hint {
     margin: var(--space-3) 0;
