@@ -54,7 +54,11 @@ before that match what is typed, and "+ Add “text”" for a new one. Enter add
 not save the form); text still waiting when Save is pressed is added first, and refused with a message
 if it is not a valid tag. At 3 tags the input is replaced by a short hint. The movements list shows the
 tags as small chips under the note. How tags are sent, and re-sent when an older server gets updated, is in
-[sync.md](sync.md) ("Features"). Recurring movements do not carry tags yet.
+[sync.md](sync.md) ("Features").
+A recurring movement keeps tags too (`recurring.tags`, migration 9, the same field in its form). Each
+movement it creates starts with them, a confirmed pending movement too (the confirm form has no tags
+field, so it takes the recurring movement's), and they can then be changed on that movement alone.
+Changing the tags of the recurring movement later does not touch movements already created.
 
 ## Showing hidden amounts
 
