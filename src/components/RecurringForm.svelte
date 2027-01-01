@@ -24,6 +24,8 @@
   import ConfirmAction from './ConfirmAction.svelte';
   import DateField from './DateField.svelte';
   import NoteField from './NoteField.svelte';
+  import TagsField from './TagsField.svelte';
+  import { commitTagDraft } from '../lib/tag-text.ts';
   import Switch from './Switch.svelte';
   import ScreenHeader from './ScreenHeader.svelte';
   import Tabs from './Tabs.svelte';
@@ -63,6 +65,25 @@
   let moreOpen = $state(false);
   // The notes this category has had, for suggestions while the note is typed.
   let notes = $state<string[]>([]);
+  // The tags used before, for suggestions; the text of the tag being typed; the last problem.
+  let usedTags = $state<string[]>([]);
+  let tagDraft = $state('');
+  let tagError = $state('');
+  $effect(() => {
+    let stale = false;
+    // Only a nicety: without them the field still takes any tag typed.
+    storage.listTags().then(
+      (found) => {
+        if (!stale) usedTags = found;
+      },
+      () => {
+        if (!stale) usedTags = [];
+      },
+    );
+    return () => {
+      stale = true;
+    };
+  });
   // Where the money goes, as far as it is known beforehand, and the accounts it can go to.
   // Asking first allows no amount; the amounts of the split are then not checked against one.
   const amountParsed = $derived(parseEuros(fields.amount));
@@ -153,6 +174,13 @@
   async function submit(event: SubmitEvent) {
     event.preventDefault();
     failure = '';
+    const committed = commitTagDraft(fields.tags, tagDraft);
+    if (!committed.ok) {
+      tagError = committed.message;
+      return;
+    }
+    fields.tags = committed.tags;
+    tagDraft = '';
     const result = validateRecurringForm(fields, all);
     if (!result.ok) {
       errors = result.errors;
@@ -302,6 +330,15 @@
 
       <NoteField bind:value={fields.note} {notes} />
       <p class="muted help">{t('recurringForm.noteHelp')}</p>
+
+      <TagsField
+        bind:tags={fields.tags}
+        bind:draft={tagDraft}
+        used={usedTags}
+        error={tagError}
+        onchange={() => (tagError = '')}
+      />
+      <p class="muted help">{t('recurringForm.tagsHelp')}</p>
 
       {#if detailEdit.kind !== null && person !== null && detailEdit.accounts}
         <DetailSection

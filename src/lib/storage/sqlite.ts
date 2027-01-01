@@ -98,10 +98,11 @@ const toRecurring = (row: Record<string, unknown>): Recurring => ({
   active: Number(row.active) === 1,
   auto: Number(row.auto) === 1,
   ...detailOf(row.detail),
+  ...tagsOf(row.tags),
 });
 
 const RECURRING_COLUMNS =
-  'id, category, amount_cents, note, frequency, start_date, next_due, end_date, active, auto, detail';
+  'id, category, amount_cents, note, frequency, start_date, next_due, end_date, active, auto, detail, tags';
 
 const COLUMNS = 'id, date, category, amount_cents, note, recurring_id, detail, tags';
 
@@ -328,8 +329,8 @@ export class SqliteStorage implements Storage {
     const at = this.now();
     const result = await this.db.run(
       `INSERT INTO recurring (category, amount_cents, note, frequency, start_date, next_due,
-         end_date, active, auto, detail, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         end_date, active, auto, detail, tags, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         v.category,
         v.amountCents,
@@ -341,6 +342,7 @@ export class SqliteStorage implements Storage {
         v.active ? 1 : 0,
         v.auto ? 1 : 0,
         detailJson(v.detail),
+        tagsJson(v.tags),
         at,
         at,
       ],
@@ -364,7 +366,7 @@ export class SqliteStorage implements Storage {
     const nextDue = sameSchedule && !resuming ? old.nextDue : nextDueAfterEdit(old, v, today, from);
     await this.db.run(
       `UPDATE recurring SET category = ?, amount_cents = ?, note = ?, frequency = ?,
-         start_date = ?, next_due = ?, end_date = ?, active = ?, auto = ?, detail = ?, updated_at = ?
+         start_date = ?, next_due = ?, end_date = ?, active = ?, auto = ?, detail = ?, tags = ?, updated_at = ?
        WHERE id = ?`,
       [
         v.category,
@@ -377,6 +379,7 @@ export class SqliteStorage implements Storage {
         v.active ? 1 : 0,
         v.auto ? 1 : 0,
         detailJson(v.detail),
+        tagsJson(v.tags),
         this.now(),
         id,
       ],
@@ -423,8 +426,8 @@ export class SqliteStorage implements Storage {
       const syncIds = due.dates.map(() => this.newSyncId());
       const statements = due.dates.flatMap((date, i) => [
         {
-          sql: `INSERT INTO movements (sync_id, date, category, amount_cents, note, recurring_id, detail, created_at, updated_at)
-                SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
+          sql: `INSERT INTO movements (sync_id, date, category, amount_cents, note, recurring_id, detail, tags, created_at, updated_at)
+                SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
                 WHERE ${stillDue}`,
           params: [
             syncIds[i],
@@ -434,6 +437,7 @@ export class SqliteStorage implements Storage {
             r.note,
             r.id,
             detailJson(detailForCreated(r.category, r.amountCents ?? 0, r.detail)),
+            tagsJson(r.tags),
             at,
             at,
             r.id,
@@ -479,7 +483,7 @@ export class SqliteStorage implements Storage {
 
   async confirmPending(id: number, input: NewMovement): Promise<Movement> {
     const rows = await this.db.all(
-      `SELECT p.recurring_id, r.detail FROM pending_recurring p
+      `SELECT p.recurring_id, r.detail, r.tags FROM pending_recurring p
        JOIN recurring r ON r.id = p.recurring_id WHERE p.id = ?`,
       [id],
     );
@@ -489,13 +493,16 @@ export class SqliteStorage implements Storage {
     // What the person did not say is what the recurring movement knew, when it fits.
     const detail =
       v.detail ?? detailForCreated(v.category, v.amountCents, detailOf(rows[0].detail).detail);
+    // Likewise the tags: the pending form has no tags field, so a movement with none starts with
+    // the recurring movement's (they can be changed when the movement is edited).
+    const tags = v.tags ?? tagsOf(rows[0].tags).tags;
     const at = this.now();
     const syncId = this.newSyncId();
     // The movement is only made while the pending one is still there.
     await this.db.batch([
       {
-        sql: `INSERT INTO movements (sync_id, date, category, amount_cents, note, recurring_id, detail, created_at, updated_at)
-              SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
+        sql: `INSERT INTO movements (sync_id, date, category, amount_cents, note, recurring_id, detail, tags, created_at, updated_at)
+              SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
               WHERE EXISTS (SELECT 1 FROM pending_recurring WHERE id = ?)`,
         params: [
           syncId,
@@ -505,6 +512,7 @@ export class SqliteStorage implements Storage {
           v.note,
           recurringId,
           detailJson(detail),
+          tagsJson(tags),
           at,
           at,
           id,

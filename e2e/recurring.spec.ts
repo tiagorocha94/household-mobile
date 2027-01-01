@@ -74,6 +74,33 @@ test.describe('recurring movements', () => {
     await expect(page.getByLabel('Amount (€)')).toHaveValue('750,00');
   });
 
+  test('the tags of a recurring movement go to what it creates, and can be changed there', async ({
+    page,
+  }) => {
+    await menuTo(page, 'Recurring');
+    await page.getByRole('button', { name: 'Add recurring movement' }).click();
+    await page.getByRole('radio', { name: 'Mortgage', exact: true }).click();
+    await page.getByLabel('Amount (€)').fill('750');
+    await page.getByLabel('First date').fill(firstOfMonth(0));
+    await page.getByLabel('Tags (optional)').fill('House');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('button', { name: /Mortgage/ })).toBeVisible();
+
+    await menuTo(page, 'Movements');
+    await expect(page.getByTestId('row-tags')).toHaveText('house');
+
+    // Changing the tags of this movement leaves the recurring movement alone.
+    await page.getByRole('button', { name: /Mortgage/ }).click();
+    await page.getByRole('button', { name: 'Remove house' }).click();
+    await page.getByLabel('Tags (optional)').fill('flat');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByTestId('row-tags')).toHaveText('flat');
+
+    await menuTo(page, 'Recurring');
+    await page.getByRole('button', { name: /Mortgage/ }).click();
+    await expect(page.getByRole('button', { name: 'Remove house' })).toBeVisible();
+  });
+
   test('the movements list can show only the recurring ones, also from the added notice', async ({
     page,
   }) => {

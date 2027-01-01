@@ -42,7 +42,9 @@ or comes back to the foreground, and catches up on missed dates. They are ordina
 movements marked "Recurring", with a notice on the home screen. One can have an end
 date, be paused, or be set not to create automatically (for a bill whose amount
 changes): its dates then wait in a **To confirm** section on the Movements page until
-added with the amount, or skipped. Recurring movements stay on the phone; the
+added with the amount, or skipped. It can have up to 3 tags, which every movement it
+creates starts with (change them on a movement later if needed; movements already
+created keep theirs). Recurring movements stay on the phone; the
 movements they create sync like any other.
 
 ## Categories (menu)

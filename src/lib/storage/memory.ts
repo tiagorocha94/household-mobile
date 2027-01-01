@@ -324,6 +324,7 @@ export class MemoryStorage implements Storage {
           note: r.note,
           recurringId: r.id,
           ...detailPart(detailForCreated(r.category, r.amountCents as number, r.detail)),
+          ...(r.tags === undefined ? {} : { tags: [...r.tags] }),
         };
         const syncId = this.newSyncId();
         this.movements.set(movement.id, movement);
@@ -360,12 +361,17 @@ export class MemoryStorage implements Storage {
     const p = this.pending.get(id);
     if (!p) throw new Error(`pending movement ${id} not found`);
     const v = validateMovement(input);
-    const template = this.recurring.get(p.recurringId)?.detail;
+    const recurring = this.recurring.get(p.recurringId);
+    const template = recurring?.detail;
     const movement: Movement = {
       id: this.nextId++,
       ...v,
       ...(v.detail === undefined
         ? detailPart(detailForCreated(v.category, v.amountCents, template))
+        : {}),
+      // The pending form has no tags field, so a movement with none starts with the recurring one's.
+      ...(v.tags === undefined && recurring?.tags !== undefined
+        ? { tags: [...recurring.tags] }
         : {}),
       recurringId: p.recurringId,
     };

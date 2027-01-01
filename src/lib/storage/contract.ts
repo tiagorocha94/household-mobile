@@ -594,6 +594,71 @@ export function describeStorage(name: string, create: () => Promise<Storage>): v
       });
     });
 
+    describe('tags of recurring movements', () => {
+      it('keeps cleaned tags with the rule, changes them and clears them', async () => {
+        const s = await create();
+        const r = await s.addRecurring(rule({ tags: ['Kids', 'holiday'] }));
+        expect(r.tags).toEqual(['holiday', 'kids']);
+        expect((await s.getRecurring(r.id))?.tags).toEqual(['holiday', 'kids']);
+        expect((await s.updateRecurring(r.id, rule({ tags: ['house'] }))).tags).toEqual(['house']);
+        const cleared = await s.updateRecurring(r.id, rule());
+        expect(cleared).not.toHaveProperty('tags');
+        expect(await s.getRecurring(r.id)).not.toHaveProperty('tags');
+      });
+
+      it('refuses more than three tags and an unusable one', async () => {
+        const s = await create();
+        await expect(s.addRecurring(rule({ tags: ['a', 'b', 'c', 'd'] }))).rejects.toThrow(/tags/);
+        await expect(s.addRecurring(rule({ tags: ['a|b'] }))).rejects.toThrow(/invalid tag/);
+        expect(await s.listRecurring()).toEqual([]);
+      });
+
+      it('gives them to every movement it creates, which can then be changed on its own', async () => {
+        const s = await create();
+        await s.addRecurring(rule({ tags: ['house'] }));
+        const [first, second] = await s.generateDueRecurring('2026-12-01');
+        expect(first.tags).toEqual(['house']);
+        expect(second.tags).toEqual(['house']);
+        const ops = await s.listPendingOperations(10);
+        expect(ops.map((o) => o.movement?.tags)).toEqual([['house'], ['house']]);
+
+        await s.updateMovement(
+          first.id,
+          input({ date: first.date, category: 'rent', tags: ['x'] }),
+        );
+        expect((await s.getMovement(first.id))?.tags).toEqual(['x']);
+        expect((await s.getMovement(second.id))?.tags).toEqual(['house']);
+      });
+
+      it('does not touch movements already created when the rule changes', async () => {
+        const s = await create();
+        const r = await s.addRecurring(rule({ tags: ['house'] }));
+        const [m] = await s.generateDueRecurring('2026-11-01');
+        await s.updateRecurring(r.id, rule({ tags: ['flat'] }));
+        expect((await s.getMovement(m.id))?.tags).toEqual(['house']);
+      });
+
+      it('gives a confirmed pending movement the tags of its rule when none were said', async () => {
+        const s = await create();
+        await s.addRecurring(rule({ auto: false, amountCents: null, tags: ['house'] }));
+        await s.generateDueRecurring('2026-11-01');
+        const [p] = await s.listPending();
+        const confirmed = await s.confirmPending(
+          p.id,
+          input({ date: p.dueDate, category: 'rent', amountCents: 75000 }),
+        );
+        expect(confirmed.tags).toEqual(['house']);
+        const said = await s.addRecurring(rule({ category: 'rent', auto: false, tags: ['a'] }));
+        await s.generateDueRecurring('2026-12-01');
+        const pending = (await s.listPending()).find((x) => x.recurringId === said.id)!;
+        const own = await s.confirmPending(
+          pending.id,
+          input({ date: pending.dueDate, category: 'rent', amountCents: 5, tags: ['b'] }),
+        );
+        expect(own.tags).toEqual(['b']);
+      });
+    });
+
     describe('paused, ending and ask-first recurring movements', () => {
       it('stores the new settings and refuses invalid ones', async () => {
         const s = await create();

@@ -37,6 +37,8 @@ export interface NewRecurring {
   auto: boolean;
   /** Where the money goes, as far as it is known beforehand; its values now are not kept. */
   detail?: MovementDetail;
+  /** The tags each movement it creates starts with; missing or empty means none. */
+  tags?: string[];
 }
 
 /** The part of a movement that is sent to the server. */

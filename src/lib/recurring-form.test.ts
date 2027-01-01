@@ -165,3 +165,32 @@ describe('end date, pause and the count on save', () => {
     expect(createdNow('monthly', '2026-08-15', '2026-11-01', '', false)).toBe(0);
   });
 });
+
+describe('recurring form tags', () => {
+  const base = initialRecurringFields(null, '2026-11-01', CATEGORIES);
+  const filled = { ...base, category: 'Groceries', amount: '10,00' };
+
+  it('carries the chosen tags into the recurring movement, and none when there are none', () => {
+    const withTags = validateRecurringForm({ ...filled, tags: ['kids', 'holiday'] }, CATEGORIES);
+    expect(withTags.ok && withTags.value.tags).toEqual(['holiday', 'kids']);
+    const without = validateRecurringForm(filled, CATEGORIES);
+    expect(without.ok && without.value).not.toHaveProperty('tags');
+  });
+
+  it('starts an edit with the tags of the stored one', () => {
+    const rule: Recurring = {
+      id: 1,
+      category: 'Salary',
+      amountCents: 100,
+      note: null,
+      frequency: 'monthly',
+      startDate: '2026-01-01',
+      nextDue: '2026-02-01',
+      endDate: null,
+      active: true,
+      auto: true,
+      tags: ['work'],
+    };
+    expect(initialRecurringFields(rule, '2026-11-01', CATEGORIES).tags).toEqual(['work']);
+  });
+});

@@ -278,6 +278,8 @@ export const pt: Record<MessageKey, string> = {
   'recurringForm.helpMonthly':
     'Repete no mesmo dia todos os meses; num mês mais curto usa o último dia.',
   'recurringForm.helpYearly': 'Repete no mesmo dia todos os anos.',
+  'recurringForm.tagsHelp':
+    'Cada movimento criado começa com estas etiquetas. Pode alterá-las mais tarde num movimento.',
   'recurringForm.noteHelp': 'Copiada para cada movimento que criar.',
   'recurringForm.editInfo':
     'Próximo movimento: {date}. As alterações valem só para os próximos movimentos; os já criados ficam como estão.',
