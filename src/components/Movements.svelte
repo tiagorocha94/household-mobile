@@ -37,6 +37,9 @@
     /** The categories whose movements are listed; none lists them all. */
     selected: readonly string[];
     onselect: (selected: string[]) => void;
+    /** The tags chosen; a movement is listed when it has any of them (and a chosen category). */
+    tags: readonly string[];
+    ontags: (tags: string[]) => void;
     /** Whether only the movements created by recurring movements are listed. */
     recurringOnly: boolean;
     onrecurringonly: (on: boolean) => void;
@@ -59,6 +62,8 @@
     categories,
     selected,
     onselect,
+    tags,
+    ontags,
     recurringOnly,
     onrecurringonly,
     sort,
@@ -73,6 +78,24 @@
   }: Props = $props();
 
   let filtering = $state(false);
+  // Every tag used, for the filter sheet; read again each time the sheet opens.
+  let usedTags = $state<string[]>([]);
+  $effect(() => {
+    if (!filtering) return;
+    let stale = false;
+    storage.listTags().then(
+      (found) => {
+        if (!stale) usedTags = found;
+      },
+      () => {
+        if (!stale) usedTags = [];
+      },
+    );
+    return () => {
+      stale = true;
+    };
+  });
+  const filterCount = $derived(selected.length + tags.length);
   let sorting = $state(false);
 </script>
 
@@ -88,22 +111,22 @@
     <MonthData {storage} {month} {categories}>
       {#snippet children(view)}
         {@const everything = allRows(view)}
-        {@const rows = visibleRows(everything, { selected, recurringOnly, sort })}
+        {@const rows = visibleRows(everything, { selected, tags, recurringOnly, sort })}
         {@const totals = rowTotals(rows)}
         {@const looks = new Map(
           [...view.expense.totals, ...view.income.totals].map((r) => [r.category, r]),
         )}
-        {#if toolsShown({ simplified, selected, recurringOnly, sort })}
+        {#if toolsShown({ simplified, selected, tags, recurringOnly, sort })}
           <div class="tools">
             <button
               class="btn pill"
-              class:active={selected.length > 0}
+              class:active={filterCount > 0}
               type="button"
               onclick={() => (filtering = true)}
             >
               <Icon name="list-filter" size={18} />
-              {selected.length > 0
-                ? t('movements.filterCount', { count: selected.length })
+              {filterCount > 0
+                ? t('movements.filterCount', { count: filterCount })
                 : t('movements.filter')}
             </button>
             <button
@@ -128,7 +151,7 @@
             </button>
           </div>
         {/if}
-        {#if selected.length > 0}
+        {#if filterCount > 0}
           <ul class="chips" aria-label={t('filter.title')}>
             {#each selected as name (name)}
               {@const look = looks.get(name)}
@@ -149,8 +172,28 @@
                 </button>
               </li>
             {/each}
+            {#each tags as tag (tag)}
+              <li class="chip" data-testid="tag-filter-chip">
+                <span>{tag}</span>
+                <button
+                  type="button"
+                  class="clear"
+                  onclick={() => ontags(tags.filter((x) => x !== tag))}
+                  aria-label={t('movements.removeFilter', { name: tag })}
+                >
+                  <Icon name="x" size={16} />
+                </button>
+              </li>
+            {/each}
             <li>
-              <button type="button" class="link" onclick={() => onselect([])}>
+              <button
+                type="button"
+                class="link"
+                onclick={() => {
+                  onselect([]);
+                  ontags([]);
+                }}
+              >
                 {t('movements.clearAll')}
               </button>
             </li>
@@ -162,6 +205,9 @@
             {selected}
             matching={rows.length}
             onchange={onselect}
+            {tags}
+            {usedTags}
+            {ontags}
             onclose={() => (filtering = false)}
           />
         {/if}
@@ -181,7 +227,7 @@
           </span>
         </p>
         {#if rows.length === 0}
-          {#if selected.length > 0 || recurringOnly}
+          {#if filterCount > 0 || recurringOnly}
             <EmptyState icon={menuIcon('movements')} title={t('movements.noneMatching')} />
           {:else}
             <EmptyState
